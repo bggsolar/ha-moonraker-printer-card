@@ -5,16 +5,18 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+import voluptuous as vol
 from homeassistant.components.button import ButtonEntity
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback, async_get_current_platform
 from homeassistant.util import dt as dt_util
 
 from . import PrinterEntry
-from .const import CONF_LABEL_PRINTER, CONF_LABEL_SCRIPT, CONF_LABEL_URL, DOMAIN
+from .const import CONF_LABEL_PRINTER, CONF_LABEL_SCRIPT, CONF_LABEL_URL, DOMAIN, SERVICE_MARK_LABEL
 from .label import SPOOLMAN, async_print, label_entry
 from .printer import Printer
 
@@ -44,6 +46,9 @@ async def async_setup_entry(
             entities.async_remove(button.entity_id)
         return
 
+    async_get_current_platform().async_register_entity_service(
+        SERVICE_MARK_LABEL, {vol.Optional("printed", default=True): cv.boolean}, "async_mark_label"
+    )
     known: set[str] = set()
 
     @callback
@@ -114,7 +119,11 @@ class LabelButton(ButtonEntity):
                 self._context,
             )
         # The state says when the button was pressed, this one that it went well
-        self._printed = dt_util.utcnow().isoformat()
+        await self.async_mark_label(True)
+
+    async def async_mark_label(self, printed: bool) -> None:
+        """Note the label as printed or not, e.g. if the printer did not confirm a good label."""
+        self._printed = dt_util.utcnow().isoformat() if printed else None
         self.async_write_ha_state()
 
     async def _run_script(self, name: str) -> None:

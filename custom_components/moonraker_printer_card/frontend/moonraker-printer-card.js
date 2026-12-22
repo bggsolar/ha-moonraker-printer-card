@@ -6,7 +6,7 @@
  * MIT License
  */
 
-const CARD_VERSION = "0.8.1";
+const CARD_VERSION = "0.8.2";
 
 const T = {
   de: {
@@ -53,7 +53,7 @@ const T = {
     printOff: "Es läuft ein Druck. Ohne Spule wird er nicht gebucht.", ok: "Bestätigen", back: "Zurück",
     doneOn: "ist eingebucht auf", doneOff: "ist ausgebucht.", doneLoc: "Lagerort gespeichert:", doneEmpty: "ist archiviert.", labels: "Spulenetiketten", newest: "Neueste", pickAll: "Alle", pickNone: "Keine", pickOpen: "Ohne Etikett", labelIs: "Etikett gedruckt am", layout: "Layout", builtIn: "Eingebaut (50 × 15 mm)", layoutGone: "In Spoolman gelöscht, bitte wählen",
     printOne: "1 Etikett drucken", printMany: "{n} Etiketten drucken", pickSome: "Spulen auswählen", askMany: "{n} Etiketten drucken? Bitte prüfen, ob die Rolle reicht.",
-    labelOf: "Etikett {i} von {n}", stopAfter: "Nach diesem anhalten", stopping: "Hält nach diesem Etikett an …", doneMany: "Gedruckt: {n}", restPicked: "Nicht gedruckte bleiben ausgewählt.",
+    labelOf: "Etikett {i} von {n}", stopAfter: "Nach diesem anhalten", stopping: "Hält nach diesem Etikett an …", doneMany: "Gedruckt: {n}", restPicked: "Nicht gedruckte bleiben ausgewählt.", mark: "Als gedruckt vermerken", unmark: "Vermerk entfernen",
     noLabels: "Der Etikettendruck ist noch nicht eingerichtet: Einstellungen → Geräte & Dienste → Moonraker Printer Card → Konfigurieren → Etikettendruck.", noMatch: "Keine Spule gefunden.",
     label: "Etikett drucken", labelRun: "Etikett wird gedruckt …", labelDone: "Etikett gedruckt:", places: "Spulen an den Druckern", noPlaces: "Kein Drucker mit Spulenverwaltung gefunden.",
   },
@@ -101,7 +101,7 @@ const T = {
     printOff: "A print is running. Without a spool it is not booked.", ok: "Confirm", back: "Back",
     doneOn: "is loaded on", doneOff: "is unloaded.", doneLoc: "Location saved:", doneEmpty: "is archived.", labels: "Spool labels", newest: "Newest", pickAll: "All", pickNone: "None", pickOpen: "Without label", labelIs: "Label printed on", layout: "Layout", builtIn: "Built-in (50 × 15 mm)", layoutGone: "Deleted in Spoolman, please select",
     printOne: "Print 1 label", printMany: "Print {n} labels", pickSome: "Select spools", askMany: "Print {n} labels? Please check that the roll is long enough.",
-    labelOf: "Label {i} of {n}", stopAfter: "Stop after this one", stopping: "Stopping after this label …", doneMany: "Printed: {n}", restPicked: "The others stay selected.",
+    labelOf: "Label {i} of {n}", stopAfter: "Stop after this one", stopping: "Stopping after this label …", doneMany: "Printed: {n}", restPicked: "The others stay selected.", mark: "Mark as printed", unmark: "Remove mark",
     noLabels: "Label printing is not set up yet: Settings → Devices & services → Moonraker Printer Card → Configure → Label printing.", noMatch: "No spool found.",
     label: "Print label", labelRun: "Printing label …", labelDone: "Label printed:", places: "Spools on the printers", noPlaces: "No printer with spool management found.",
   },
@@ -1884,6 +1884,19 @@ class MoonrakerSpoolLabelCard extends HTMLElement {
       this._shown(spools).filter(([, s]) => !s.printed).forEach(([n]) => this._picked.add(n));
     } else if (what === "print" && this._picked.size > 5) this._ask = true;
     else if (what === "print" || what === "sure") this._print(spools);
+    else if (what === "mark") this._mark(spools, id === "on");
+    this._render();
+  }
+
+  /* Without printing: for good labels that the printer did not confirm, or labels from elsewhere */
+  async _mark(spools, printed) {
+    const ids = [...this._picked].filter((id) => spools.has(id));
+    try {
+      await this._hass.callService("moonraker_printer_card", "mark_label", { entity_id: ids.map((id) => spools.get(id).button), printed });
+      ids.forEach((id) => this._picked.delete(id));
+    } catch (err) {
+      this._result = { error: `${this._t("failed")}: ${err?.message || err}` };
+    }
     this._render();
   }
 
@@ -1968,10 +1981,12 @@ class MoonrakerSpoolLabelCard extends HTMLElement {
         <div class="actions">${act("back", this._t("back"), "plain")}${act("sure", this._t("printMany", { n }))}</div>`;
     }
     const r = this._result;
+    const spools = this._spools();
+    const marked = [...this._picked].every((id) => spools.get(id)?.printed);
     const note = r ? `${r.error ? `<div class="dwarn"><ha-icon icon="mdi:alert"></ha-icon><span>${esc(r.error)}</span></div>` : ""}
       ${r.done === undefined ? "" : `<div class="note gap">${esc(this._t("doneMany", { n: r.done }))}${r.rest ? `. ${esc(this._t("restPicked"))}` : ""}</div>`}` : "";
     const text = n === 0 ? this._t("pickSome") : n === 1 ? this._t("printOne") : this._t("printMany", { n });
-    return `${note}<div class="actions"><button class="act" data-act="print" ${n ? "" : "disabled"}><ha-icon icon="mdi:printer-pos"></ha-icon>${esc(text)}</button></div>`;
+    return `${note}<div class="actions"><button class="act" data-act="print" ${n ? "" : "disabled"}><ha-icon icon="mdi:printer-pos"></ha-icon>${esc(text)}</button></div>${n ? `<div class="actions">${marked ? act("mark:off", this._t("unmark"), "plain") : act("mark:on", this._t("mark"), "plain")}</div>` : ""}`;
   }
 }
 

@@ -184,3 +184,20 @@ entities:
   - entity: sensor.mein_drucker_wartung
     name: Fällige Wartungen
 ```
+
+## Wartung per Knopf als erledigt melden
+
+Die Kennung des Eintrags findest du unter *Entwicklerwerkzeuge → Aktionen*: Aktion *Wartung erledigt* wählen, den Drucker
+auswählen und in den YAML-Modus wechseln.
+
+```yaml
+type: button
+name: Druckplatte gereinigt
+icon: mdi:spray-bottle
+tap_action:
+  action: perform-action
+  perform_action: moonraker_printer_card.maintenance_done
+  data:
+    config_entry_id: KENNUNG_DES_EINTRAGS
+    item: plate   # plate, nozzle, axes, z_screws, belts
+```

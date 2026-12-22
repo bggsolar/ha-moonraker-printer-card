@@ -25,6 +25,7 @@ EVENTS = [EVENT_DONE, EVENT_REMOVABLE, EVENT_PAUSED, EVENT_ERROR, EVENT_SPOOL, E
 
 SERVICE_MAINTENANCE_DONE = "maintenance_done"
 SERVICE_SET_INTERVAL = "set_maintenance_interval"
+SERVICE_MARK_LABEL = "mark_label"
 
 # Maintenance items: default interval in print hours and in months (0 = off).
 # Elegoo only says "monthly with frequent use" for axes and lead screws; these are guide values.

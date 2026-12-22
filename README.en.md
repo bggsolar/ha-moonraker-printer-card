@@ -52,6 +52,7 @@ Thanks also to the projects this card builds on: the
 
 You need the [Moonraker integration](https://github.com/marcolivierarsenault/moonraker-home-assistant) and,
 to book filament, the [Spoolman integration](https://github.com/Disane87/spoolman-homeassistant).
+Printing labels also needs [hass-marklife](https://github.com/eigger/hass-marklife) with a Marklife printer.
 Tested with Home Assistant 2026.2.
 
 1. HACS → ⋮ → *Custom repositories* → `https://github.com/bggsolar/ha-moonraker-printer-card`, type **Integration**.
@@ -61,6 +62,12 @@ Tested with Home Assistant 2026.2.
 
 Without HACS: copy `custom_components/moonraker_printer_card` to `/config/custom_components/`, restart Home Assistant
 and continue with step 3.
+
+### After an update
+
+Restart Home Assistant, preferably not during a print. Browser and app often keep the old card in their cache: reload
+the browser with Ctrl + F5, close the app completely and open it again. A typical sign is the message
+*Custom element doesn't exist* for a card that is new in the update.
 
 ### Coming from 0.4.0 or older
 
@@ -156,7 +163,9 @@ Then there are three ways:
 
 - The *Spool Label Card*: search, sort by newest or number, tick several spools, print. “Without label” selects all
   whose label has not been printed with these buttons yet. After an error it stops and the rest stays selected.
-  The page has to stay open meanwhile.
+  The page has to stay open meanwhile. “Mark as printed” ticks labels off without printing, for example if the printer
+  did not confirm a good label. If all selected spools are marked already, the button removes the marks. For automations
+  there is the action `moonraker_printer_card.mark_label`.
 - The button *Print label #5* on the device page of every spool in the
   [Spoolman integration](https://github.com/Disane87/spoolman-homeassistant). New spools get it automatically.
 - *Print label* in the dialog after scanning or choosing a spool.
@@ -165,6 +174,8 @@ Then there are three ways:
 type: custom:moonraker-spool-label-card
 title: Spool labels   # optional
 ```
+
+<img src="docs/spool-label-card.en.png" width="320" alt="Card with search, layout selection and ticked spools">
 
 **Connection.** Printers such as the P15 offer classic Bluetooth and Bluetooth Low Energy under the same address. With a
 Bluetooth adapter directly on Home Assistant, the integration chooses Low Energy before every print; otherwise connecting
@@ -208,9 +219,13 @@ The sensor *Maintenance* counts print hours and months since the last maintenanc
 screws, belts). Change the intervals by tapping an item in the card or under *Configure* of the integration.
 0 = off. The initial values are guide values.
 
+For automations and buttons of your own there are the actions `moonraker_printer_card.maintenance_done` (item is done) and
+`moonraker_printer_card.set_maintenance_interval` (change an interval). There is an example in
+[docs/examples.en.md](docs/examples.en.md#marking-maintenance-as-done-with-a-button).
+
 ### Notifications
 
-Under *Configure* you choose phones and events: print finished, part can be removed (bed below 35 °C), pause (with
+Under *Configure → Camera and notifications* you choose phones and events: print finished, part can be removed (bed below 35 °C), pause (with
 buttons to resume and cancel), error, spool, maintenance. Finished, pause and error come with a camera picture. The
 finished message gives the filament used, what the slicer said and what is left on the spool; with a difference of
 more than 10 % it adds a hint.

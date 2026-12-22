@@ -28,6 +28,7 @@ den die Moonraker-Integration anlegt.
   Antippen öffnet den genauen Regler. Mehrere Bettzonen (z. B. `heater_bed1`) und Extruder werden erkannt.
 - Bauteillüfter, Geschwindigkeitsfaktor, Home, Not-Aus (mit Rückfrage)
 - Eingelegte Spule aus [Spoolman](https://github.com/Donkie/Spoolman) mit Farbe und Restgewicht, Antippen öffnet die Auswahl
+- Spulen per QR-Etikett ein- und ausbuchen, auch für den Snapmaker U1
 - Sperre während des Drucks: Temperaturen, Lüfter und Geschwindigkeit erst nach Antippen des Schlosses, Home gar nicht.
   Pause, Abbrechen und Not-Aus bleiben immer bedienbar (mit Rückfrage bei Abbrechen und Not-Aus).
 - Wartungsplaner nach Druckstunden und Monaten, mit Fälligkeit und „Erledigt“
@@ -100,6 +101,25 @@ Gegen Fehlbuchungen: Wird das Filament entnommen, springt die Auswahl auf „- k
 Einlegen wird nach der Spule gefragt. Passt das Material im Dateinamen nicht zur gewählten Spule,
 wird nachgefragt und erst nach der Antwort gebucht. Reicht der Rest nicht für den Druck, kommt eine Warnung.
 
+### Spulen per QR-Etikett ein- und ausbuchen
+
+*Spule scannen* öffnet in der Home-Assistant-App den Scanner. Gelesen werden die Etiketten aus Spoolman
+(Adresse `…/spool/show/5` oder `web+spoolman:s-5`). Danach lässt sich die Spule einbuchen, vom Drucker nehmen,
+einem Lagerort zuordnen oder als leer archivieren. Ist der Platz belegt oder läuft ein Druck, wird vorher nachgefragt.
+Im Browser am PC wählst du die Spule stattdessen aus einer Liste.
+
+Der Knopf sitzt in der Druckerkarte bei der Spule. Für andere Dashboards gibt es eine kleine Karte mit allen
+Plätzen. Sie kennt auch die vier Köpfe des Snapmaker U1, wenn dort die
+[U1-Karte](https://github.com/Ironoxx/ha-snapmaker-u1-card) mit Spoolman eingerichtet ist:
+
+```yaml
+type: custom:moonraker-spool-scan-card
+title: Spulen   # optional
+```
+
+Lagerort und Archivieren brauchen die Spoolman-Integration. Für Karten gibt es keinen offiziellen Zugang zum Scanner
+der App. Sollte ein Update das ändern, bleibt die Auswahl aus der Liste.
+
 ### Wartungsplaner
 
 Der Sensor *Wartung* zählt Druckstunden und Monate seit der letzten Wartung (Druckplatte, Düse, Achsen,
@@ -140,7 +160,8 @@ speed factor, home, emergency stop; controls locked while printing
 preheat presets, temperature history, G-code line and system values. German and English.
 
 The integration that ships the card also books the filament used in Spoolman, tracks maintenance by
-print hours and months, and sends notifications with a camera picture.
+print hours and months, and sends notifications with a camera picture. Spoolman QR labels can be scanned in the
+companion app to load and unload spools, also for the heads of a Snapmaker U1 (`custom:moonraker-spool-scan-card`).
 
 Install through HACS as a custom repository of type **Integration**, restart Home Assistant and add
 *Moonraker Printer Card* under *Settings → Devices & services*. Coming from 0.4.0 or older: remove the

@@ -68,6 +68,7 @@ IDLE = ("standby", "complete", "cancelled", "error")
 TICK = timedelta(minutes=5)
 SETTLE = 5  # state, usage and file name arrive one after the other
 SENSOR_STABLE = 10
+USAGE_TOLERANCE = 0.1  # share by which slicer and printer may differ
 REMOVABLE_WAIT = timedelta(hours=3)
 MATERIAL = re.compile(r"(?:^|[^A-Za-z0-9])(PLA|PETG|PCTG|ABS|ASA|TPU|PVA|HIPS|PA|PC)(?![A-Za-z0-9])")
 
@@ -286,6 +287,8 @@ class Printer:
             self._removable = None
             self._run(self._book("start"))
             self._run(self._check_weight())
+        elif old.state in ACTIVE and new.state == "complete":
+            self._run(self._finish())
         elif old.state in ACTIVE and new.state not in ACTIVE:
             self._run(self._book("end"))
         if old.state in ACTIVE:
@@ -528,12 +531,10 @@ class Printer:
     def _length(self, metres: float) -> str:
         return f"{metres:.2f}".replace(".", "," if self.hass.config.language.startswith("de") else ".")
 
-    async def _check_weight(self) -> None:
-        """Warn when the spool has less filament than the file needs."""
-        await asyncio.sleep(SETTLE)
-        left = (self._spools().get(self._data["spool"]) or {}).get("left")
-        if left is None or not self.hass.services.has_service("moonraker", "list_files"):
-            return
+    async def _file(self, filename: str) -> dict[str, Any]:
+        """What the slicer wrote into a file on the printer, empty if unknown."""
+        if not self.hass.services.has_service("moonraker", "list_files"):
+            return {}
         try:
             result = await self.hass.services.async_call(
                 "moonraker", "list_files", {"device_id": self.device.id, "recursive": True},
@@ -541,10 +542,16 @@ class Printer:
             )
         except (HomeAssistantError, vol.Invalid) as err:
             _LOGGER.debug("File list not available: %s", err)
+            return {}
+        return next((f for f in (result or {}).get("files", []) if f.get("filename") == filename), {})
+
+    async def _check_weight(self) -> None:
+        """Warn when the spool has less filament than the file needs."""
+        await asyncio.sleep(SETTLE)
+        left = (self._spools().get(self._data["spool"]) or {}).get("left")
+        if left is None:
             return
-        name = self._state("filename")
-        need = next((number(f.get("filament_weight_total")) for f in (result or {}).get("files", [])
-                     if f.get("filename") == name), None)
+        need = number((await self._file(self._state("filename"))).get("filament_weight_total"))
         if need is not None and need > left:
             self._push(EVENT_SPOOL, text(self.hass, "short", name=self.name),
                        text(self.hass, "short_text", need=round(need), left=round(left)), urgent=True, tag="weight")
@@ -690,14 +697,50 @@ class Printer:
             self._notice("spool", title, message)
         self._push(EVENT_SPOOL, title, message, urgent=urgent, actions=actions[:9], tag="spool")
 
+    def _title(self) -> str:
+        """File name without its ending."""
+        return re.sub(r"(?i)\.gcode$", "", self._state("filename"))
+
+    async def _finish(self) -> None:
+        """Book the finished print, then report it with the filament used."""
+        title, filename = self._title(), self._state("filename")
+        used = number(self._state("filament_used"))
+        self._removable = (title, dt_util.utcnow() + REMOVABLE_WAIT)
+        await self._book("end")
+        if EVENT_DONE not in self._events:
+            return
+        used = max(used or 0, number(self._state("filament_used")) or 0)
+        lines = [title, *await self._usage(filename, used)]
+        self._push(EVENT_DONE, text(self.hass, "done", name=self.name), "\n".join(lines), image=True)
+
+    async def _usage(self, filename: str, used: float) -> list[str]:
+        """Filament used, compared with the slicer, and what is left on the spool."""
+        if used <= 0:
+            return []
+        file = await self._file(filename)
+        # Moonraker gives the planned length in millimetres
+        planned, weight = number(file.get("filament_total")), number(file.get("filament_weight_total"))
+        ratio = used * 1000 / planned if planned else None
+        if ratio is None:
+            lines = [text(self.hass, "used_only", used=f"{self._length(used)} m")]
+        else:
+            values = (f"{round(weight * ratio)} g", f"{round(weight)} g") if weight else (
+                f"{self._length(used)} m", f"{self._length(planned / 1000)} m")
+            lines = [text(self.hass, "used", used=values[0], planned=values[1])]
+            if abs(ratio - 1) > USAGE_TOLERANCE and abs(used - planned / 1000) > 1:
+                lines.append(text(self.hass, "used_differs", percent=round(abs(ratio - 1) * 100)))
+        spool = self._data["spool"]
+        left = (self._spools().get(spool) or {}).get("left")
+        booked = self._data["booked"] is not None and abs(self._data["booked"] - self._data["last"]) < 0.01
+        if left is not None and booked and not self._data["pending"]:
+            lines.append(text(self.hass, "left", spool=spool, left=round(left)))
+        return lines
+
     @callback
     def _report_state(self, status: str) -> None:
-        """Finished, paused or failed, with a picture."""
-        file = re.sub(r"(?i)\.gcode$", "", self._state("filename"))
-        if status == "complete":
-            self._push(EVENT_DONE, text(self.hass, "done", name=self.name), file, image=True)
-            self._removable = (file, dt_util.utcnow() + REMOVABLE_WAIT)
-        elif status == "paused":
+        """Paused or failed, with a picture."""
+        file = self._title()
+        if status == "paused":
             self._push(
                 EVENT_PAUSED, text(self.hass, "paused", name=self.name), file, urgent=True, image=True,
                 actions=[

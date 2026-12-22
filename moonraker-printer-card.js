@@ -6,7 +6,7 @@
  * MIT License
  */
 
-const CARD_VERSION = "0.1.3";
+const CARD_VERSION = "0.2.0";
 
 const T = {
   de: {
@@ -26,6 +26,7 @@ const T = {
     edName: "Name", edCamera: "Kamera", edRotate: "Kamera drehen", edFlip: "Kamera spiegeln",
     edShowCam: "Kamera anzeigen", edShowStats: "Statistik anzeigen", edShowControls: "Steuerung anzeigen",
     edShowTemps: "Temperaturen anzeigen", edLive: "Live-Video statt Standbild", edRefresh: "Standbild-Intervall",
+    spool: "Spule", noSpool: "Keine Spule gewählt", remaining: "Rest", edSpool: "Spulenauswahl (input_select, Spoolman)",
   },
   en: {
     printing: "Printing", paused: "Paused", complete: "Complete", cancelled: "Cancelled",
@@ -44,6 +45,7 @@ const T = {
     edName: "Name", edCamera: "Camera", edRotate: "Rotate camera", edFlip: "Mirror camera",
     edShowCam: "Show camera", edShowStats: "Show statistics", edShowControls: "Show controls",
     edShowTemps: "Show temperatures", edLive: "Live video instead of snapshots", edRefresh: "Snapshot interval",
+    spool: "Spool", noSpool: "No spool selected", remaining: "Left", edSpool: "Spool selection (input_select, Spoolman)",
   },
 };
 
@@ -71,6 +73,17 @@ function prefixFromDevice(hass, deviceId) {
     }
   }
   return null;
+}
+
+/* Spoolman sensor (HACS integration "Spoolman") for a selection such as "#5 PETG Blue (Brand)" */
+function spoolSensor(hass, selectId) {
+  const nr = /^#(\d+) /.exec(hass.states[selectId]?.state || "")?.[1];
+  if (!nr) return null;
+  return Object.keys(hass.states).find((id) => {
+    if (!id.startsWith("sensor.")) return false;
+    const a = hass.states[id].attributes;
+    return String(a.id) === nr && a.filament_id !== undefined && a.remaining_weight !== undefined;
+  }) || null;
 }
 
 /* Collect all entities belonging to a prefix */
@@ -127,6 +140,8 @@ function resolveEntities(hass, prefix, config) {
     totalTime: pick(`sensor.${p}_totals_print_time`),
     totalFilament: pick(`sensor.${p}_totals_filament_used`),
     longest: pick(`sensor.${p}_longest_print`),
+    spoolSelect: pick(config.spool_entity),
+    spool: spoolSensor(hass, config.spool_entity),
   };
 }
 
@@ -245,7 +260,7 @@ class MoonrakerPrinterCard extends HTMLElement {
 
     head.innerHTML = this._renderHead(e);
     this._renderCamera(e);
-    body.innerHTML = this._renderJob(e) + this._renderTemps(e) + this._renderControls(e) + this._renderStats(e);
+    body.innerHTML = this._renderJob(e) + this._renderSpool(e) + this._renderTemps(e) + this._renderControls(e) + this._renderStats(e);
   }
 
   /* Thumbnail per print file: preload once, show it only after it loaded,
@@ -452,6 +467,24 @@ class MoonrakerPrinterCard extends HTMLElement {
     </div>`;
   }
 
+  /* Loaded spool: tapping the row opens the selection */
+  _renderSpool(e) {
+    const hass = this._hass;
+    if (!e.spoolSelect) return "";
+    const sel = hass.states[e.spoolSelect].state;
+    const chosen = sel.startsWith("#");
+    const a = e.spool ? hass.states[e.spool].attributes : {};
+    const left = num(a.remaining_weight);
+    const hex = /^#?([0-9a-f]{6})/i.exec(a.filament_color_hex || "")?.[1];
+    return `<div class="section"><div class="stitle">${esc(tr(hass, "spool"))}</div>
+      <div class="heater spool" data-more="${esc(e.spoolSelect)}">
+        ${chosen && hex ? `<span class="dot" style="background:#${hex}"></span>` : `<ha-icon icon="mdi:printer-3d-nozzle${chosen ? "" : "-alert"}"></ha-icon>`}
+        <div class="hname ${chosen ? "" : "bad"}">${esc(chosen ? sel : tr(hass, "noSpool"))}</div>
+        ${left !== null ? `<div class="hval">${esc(tr(hass, "remaining"))} ${fmt(hass, left)} g</div>` : ""}
+        <ha-icon icon="mdi:chevron-right"></ha-icon>
+      </div></div>`;
+  }
+
   _renderTemps(e) {
     const hass = this._hass;
     if (!this._config.show_temperatures || !e.heaters.length) return "";
@@ -589,7 +622,10 @@ ha-card { overflow: hidden; }
 .heater { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
 .heater ha-icon { color: var(--secondary-text-color); }
 .heater.hot ha-icon { color: var(--state-climate-heat-color, #ff8100); }
-.hname { flex: 1; }
+.hname { flex: 1; min-width: 0; }
+.hname.bad { color: var(--warning-color, #ff9800); }
+.spool { cursor: pointer; }
+.dot { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 1px solid var(--divider-color); box-sizing: border-box; }
 .hname small { margin-left: 6px; color: var(--secondary-text-color); }
 .hval { font-weight: 500; min-width: 56px; text-align: right; }
 .step { display: flex; align-items: center; gap: 4px; }
@@ -617,6 +653,7 @@ class MoonrakerPrinterCardEditor extends HTMLElement {
       { name: "prefix", selector: { text: {} } },
       { name: "name", selector: { text: {} } },
       { name: "camera", selector: { entity: { domain: "camera" } } },
+      { name: "spool_entity", selector: { entity: { domain: "input_select" } } },
       {
         type: "grid",
         name: "",
@@ -644,6 +681,7 @@ class MoonrakerPrinterCardEditor extends HTMLElement {
           prefix: tr(this._hass, "edPrefix"),
           name: tr(this._hass, "edName"),
           camera: tr(this._hass, "edCamera"),
+          spool_entity: tr(this._hass, "edSpool"),
           camera_rotation: tr(this._hass, "edRotate"),
           camera_mirror: tr(this._hass, "edFlip"),
           show_camera: tr(this._hass, "edShowCam"),

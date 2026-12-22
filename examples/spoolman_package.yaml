@@ -1,0 +1,189 @@
+# Home-Assistant-Paket: Filamentverbrauch eines Moonraker-Druckers in Spoolman buchen
+#
+# Voraussetzungen: Integrationen "Moonraker" und "Spoolman" (HACS, Disane87)
+# Ablage: /config/packages/neptune_spoolman.yaml, danach Home Assistant neu starten
+# Anderer Drucker: "hobbyraum_neptune_4_pro" durch das eigene Praefix ersetzen
+#
+# Der Verbrauch wird waehrend des Drucks alle 5 Minuten sowie bei Druckende,
+# Abbruch und Spulenwechsel gebucht. "Neptune gebuchter Verbrauch" merkt sich, wie viel
+# vom laufenden Druck schon gebucht ist. Schlaegt eine Buchung fehl, bleibt der
+# Wert stehen und die naechste Runde holt sie nach.
+
+input_select:
+  neptune_spule:
+    name: Neptune Spule
+    icon: mdi:printer-3d-nozzle
+    options:
+      - "- keine -"
+
+input_number:
+  neptune_gebuchter_verbrauch:
+    name: Neptune gebuchter Verbrauch
+    icon: mdi:tape-measure
+    # -1 = noch nie gelaufen; ein bereits fertiger Druck wird dann nicht gebucht
+    min: -1
+    max: 100000
+    step: 0.001
+    mode: box
+    unit_of_measurement: m
+  neptune_spulennummer:
+    # Merkt sich die Auswahl, weil die Liste nach jedem HA-Neustart leer beginnt
+    name: Neptune Spulennummer
+    icon: mdi:pound
+    min: 0
+    max: 1000000
+    step: 1
+    mode: box
+
+automation:
+  - id: neptune_spulenliste
+    alias: Neptune - Spulenliste aus Spoolman
+    description: Fuellt die Auswahl "Neptune Spule" und behaelt die gewaehlte Spule bei.
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: homeassistant
+        event: start
+      - trigger: time_pattern
+        minutes: "/5"
+    variables:
+      liste: >-
+        {% set ns = namespace(ids=[], spulen=[]) %}
+        {% for e in integration_entities('spoolman') if e.startswith('sensor.') %}
+          {% set sid = state_attr(e, 'id') %}
+          {% if sid is number and state_attr(e, 'filament_id') is not none
+             and not state_attr(e, 'archived') and sid not in ns.ids %}
+            {% set name = [state_attr(e, 'filament_material'), state_attr(e, 'filament_name')] | select | join(' ') %}
+            {% set marke = state_attr(e, 'filament_vendor_name') %}
+            {% set ns.ids = ns.ids + [sid] %}
+            {% set ns.spulen = ns.spulen + [{'id': sid, 'text': '#' ~ sid ~ ' ' ~ name ~ (' (' ~ marke ~ ')' if marke else '')}] %}
+          {% endif %}
+        {% endfor %}
+        {{ ['- keine -'] + (ns.spulen | sort(attribute='id') | map(attribute='text') | list) }}
+      nummer: "{{ states('input_number.neptune_spulennummer') | int(0) }}"
+      neu: "{{ liste | select('match', '#' ~ nummer ~ ' ') | first | default('- keine -') }}"
+    conditions:
+      # Ohne Spulendaten (Spoolman nicht erreichbar) bleibt die alte Liste stehen
+      - condition: template
+        value_template: "{{ liste | count > 1 and liste != state_attr('input_select.neptune_spule', 'options') }}"
+    actions:
+      - action: input_select.set_options
+        target:
+          entity_id: input_select.neptune_spule
+        data:
+          options: "{{ liste }}"
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.neptune_spule
+        data:
+          option: "{{ neu }}"
+
+  - id: neptune_spule_merken
+    alias: Neptune - Gewaehlte Spule merken
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id: input_select.neptune_spule
+        to: null
+    conditions:
+      # Nur "- keine -" in der Liste: HA startet gerade, Auswahl nicht ueberschreiben
+      - condition: template
+        value_template: "{{ state_attr('input_select.neptune_spule', 'options') | count > 1 }}"
+    actions:
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.neptune_spulennummer
+        data:
+          value: "{{ states('input_select.neptune_spule') | regex_findall('^#(\\d+) ') | first | default(0) | int }}"
+
+  - id: neptune_verbrauch_buchen
+    alias: Neptune - Filamentverbrauch in Spoolman buchen
+    description: Bucht den Verbrauch des laufenden Drucks auf die gewaehlte Spule.
+    mode: queued
+    max: 10
+    triggers:
+      - trigger: state
+        id: start
+        entity_id: sensor.hobbyraum_neptune_4_pro_current_print_state
+        from: [standby, complete, cancelled, error]
+        to: printing
+      - trigger: state
+        id: ende
+        entity_id: sensor.hobbyraum_neptune_4_pro_current_print_state
+        from: [printing, paused]
+        not_to: [printing, paused]
+      - trigger: state
+        id: spule
+        entity_id: input_select.neptune_spule
+        to: null
+      - trigger: time_pattern
+        id: takt
+        minutes: "/5"
+    variables:
+      ausloeser: "{{ trigger.id | default('takt') }}"
+      # Wert im Moment des Ausloesens: nach einem Abbruch kann er sofort auf 0 springen
+      sofort: "{{ states('sensor.hobbyraum_neptune_4_pro_filament_used') | float(-1) }}"
+      # Beim Spulenwechsel gehoert der bisherige Verbrauch zur vorherigen Spule
+      spule: >-
+        {% set alt = trigger.from_state.state if trigger is defined and trigger.id == 'spule' and trigger.from_state else '' %}
+        {% set jetzt = states('input_select.neptune_spule') %}
+        {{ ((alt if alt.startswith('#') else jetzt) | regex_findall('^#(\d+) ') | first | default(0)) | int }}
+    actions:
+      # Status und Verbrauch kommen kurz nacheinander an
+      - delay: "{{ 5 if ausloeser in ['start', 'ende'] else 0 }}"
+      - variables:
+          messwert: "{{ states('sensor.hobbyraum_neptune_4_pro_filament_used') | float(-1) }}"
+          verbraucht: "{{ [sofort, messwert] | max if ausloeser == 'ende' else messwert }}"
+          gebucht: "{{ states('input_number.neptune_gebuchter_verbrauch') | float(-1) }}"
+          # Deutlich weniger als schon gebucht heisst: ein neuer Druck hat begonnen
+          basis: "{{ 0 if ausloeser == 'start' or verbraucht < gebucht - 0.2 else gebucht }}"
+          offen: "{{ (verbraucht - basis) | round(3) }}"
+      - if:
+          - condition: template
+            value_template: "{{ ausloeser == 'start' and states('input_select.neptune_spule')[:1] != '#' }}"
+        then:
+          - action: persistent_notification.create
+            data:
+              notification_id: neptune_spule_fehlt
+              title: "Neptune: keine Spule gewählt"
+              message: >-
+                Der Druck läuft, aber es ist keine Spule ausgewählt. Bitte
+                "Neptune Spule" setzen, solange gedruckt wird. Der bisherige
+                Verbrauch wird dann nachgebucht.
+      - if:
+          - condition: template
+            value_template: "{{ states('input_select.neptune_spule')[:1] == '#' }}"
+        then:
+          - action: persistent_notification.dismiss
+            data:
+              notification_id: neptune_spule_fehlt
+      - choose:
+          # Drucker aus oder nicht erreichbar
+          - conditions: "{{ verbraucht < 0 }}"
+            sequence: []
+          # Allererster Lauf: nur den Stand merken
+          - conditions: "{{ gebucht < 0 }}"
+            sequence:
+              - action: input_number.set_value
+                target:
+                  entity_id: input_number.neptune_gebuchter_verbrauch
+                data:
+                  value: "{{ verbraucht | round(3) }}"
+          - conditions: "{{ offen >= 0.01 and spule > 0 }}"
+            sequence:
+              - action: spoolman.use_spool_filament
+                data:
+                  id: "{{ spule }}"
+                  use_length: "{{ (offen * 1000) | round(1) }}"
+              - action: input_number.set_value
+                target:
+                  entity_id: input_number.neptune_gebuchter_verbrauch
+                data:
+                  value: "{{ verbraucht | round(3) }}"
+          - conditions: "{{ basis != gebucht }}"
+            sequence:
+              - action: input_number.set_value
+                target:
+                  entity_id: input_number.neptune_gebuchter_verbrauch
+                data:
+                  value: "{{ basis }}"

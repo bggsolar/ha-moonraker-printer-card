@@ -1,12 +1,12 @@
 name: Release
 
-# Creates a GitHub release whenever CARD_VERSION in the card changes on main.
-# Flow: raise CARD_VERSION in a pull request -> merge -> release vX.Y.Z appears.
+# Creates a GitHub release whenever the version in manifest.json changes on main.
+# Flow: raise version (manifest.json and CARD_VERSION) in a pull request -> merge -> release vX.Y.Z appears.
 
 on:
   push:
     branches: [main]
-    paths: [moonraker-printer-card.js, .github/workflows/release.yml]
+    paths: [custom_components/moonraker_printer_card/manifest.json, .github/workflows/release.yml]
   workflow_dispatch:
 
 permissions:
@@ -30,8 +30,8 @@ jobs:
       - name: Read version
         id: v
         run: |
-          ver=$(grep -oP 'const CARD_VERSION = "\K[0-9]+\.[0-9]+\.[0-9]+(?=")' moonraker-printer-card.js)
-          if [ -z "$ver" ]; then echo "CARD_VERSION not found" >&2; exit 1; fi
+          ver=$(jq -r .version custom_components/moonraker_printer_card/manifest.json)
+          if ! [[ "$ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "No valid version" >&2; exit 1; fi
           echo "tag=v$ver" >> "$GITHUB_OUTPUT"
 
       - name: Create release if the tag does not exist yet
@@ -43,8 +43,7 @@ jobs:
             echo "Release $TAG already exists, nothing to do."
             exit 0
           fi
-          node --check moonraker-printer-card.js
-          gh release create "$TAG" moonraker-printer-card.js \
+          gh release create "$TAG" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "$TAG" \

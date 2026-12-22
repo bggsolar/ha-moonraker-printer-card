@@ -1,0 +1,86 @@
+"""Texts for notifications, the spool list and the maintenance items."""
+
+from __future__ import annotations
+
+from homeassistant.core import HomeAssistant
+
+TEXTS = {
+    "de": {
+        "none": "- keine -",
+        "plate": "Druckplatte reinigen",
+        "nozzle": "Düse reinigen und prüfen",
+        "axes": "X/Y-Achsen reinigen und fetten",
+        "z_screws": "Z-Spindeln reinigen und fetten",
+        "belts": "Riemenspannung prüfen",
+        "done": "{name}: Druck fertig",
+        "removable": "{name}: Teil entnehmbar",
+        "removable_text": "{file}: Das Bett ist unter {temp} °C.",
+        "paused": "{name} pausiert",
+        "error": "{name}: Fehler",
+        "resume": "Fortsetzen",
+        "cancel": "Abbrechen …",
+        "cancel_ask": "Druck wirklich abbrechen?",
+        "cancel_ask_text": "Das lässt sich nicht rückgängig machen.",
+        "cancel_yes": "Ja, abbrechen",
+        "maintenance": "{name}: Wartung fällig",
+        "which_spool": "{name}: Welche Spule ist drin?",
+        "which_spool_text": "Es wurde Filament eingelegt. Bitte die Spule wählen.",
+        "no_spool": "{name}: keine Spule gewählt",
+        "no_spool_text": "Der Druck läuft. Bitte die eingelegte Spule wählen, dann wird der ganze Druck richtig gebucht.",
+        "wrong": "{name}: Spule passt nicht zum Druck",
+        "wrong_text": "Die Datei ist für {material}, gewählt ist {spool}. Bitte die richtige Spule wählen, vorher wird nicht gebucht.",
+        "material_ok": "Spule stimmt trotzdem",
+        "printing": "{name} druckt",
+        "printing_text": "Gebucht wird auf {spool}. Falls das nicht stimmt, jetzt die richtige Spule wählen.",
+        "open": "{name}: {length} m noch nicht gebucht",
+        "open_text": "Bitte die Spule wählen, mit der gedruckt wurde.",
+        "open_text_material": "Bitte die Spule wählen, mit der gedruckt wurde ({material}).",
+        "lost": "{name}: Verbrauch nicht gebucht",
+        "lost_text": "Vom vorigen Druck wurden {length} m keiner Spule zugeordnet. Bitte in Spoolman von Hand abziehen.",
+        "gone_text": "{length} m gehören zu Spule #{spool}, die es in Spoolman nicht mehr gibt.",
+        "short": "{name}: Filament reicht nicht",
+        "short_text": "Der Druck braucht {need} g, auf der Spule sind noch {left} g.",
+    },
+    "en": {
+        "none": "- none -",
+        "plate": "Clean the build plate",
+        "nozzle": "Clean and check the nozzle",
+        "axes": "Clean and grease the X/Y axes",
+        "z_screws": "Clean and grease the Z lead screws",
+        "belts": "Check the belt tension",
+        "done": "{name}: print finished",
+        "removable": "{name}: part can be removed",
+        "removable_text": "{file}: the bed is below {temp} °C.",
+        "paused": "{name} paused",
+        "error": "{name}: error",
+        "resume": "Resume",
+        "cancel": "Cancel …",
+        "cancel_ask": "Really cancel the print?",
+        "cancel_ask_text": "This cannot be undone.",
+        "cancel_yes": "Yes, cancel",
+        "maintenance": "{name}: maintenance due",
+        "which_spool": "{name}: which spool is loaded?",
+        "which_spool_text": "Filament was inserted. Please select the spool.",
+        "no_spool": "{name}: no spool selected",
+        "no_spool_text": "The print is running. Select the loaded spool and the whole print is booked correctly.",
+        "wrong": "{name}: spool does not match the print",
+        "wrong_text": "The file is for {material}, selected is {spool}. Please select the right spool, nothing is booked before that.",
+        "material_ok": "The spool is right anyway",
+        "printing": "{name} is printing",
+        "printing_text": "Booked on {spool}. If that is wrong, select the right spool now.",
+        "open": "{name}: {length} m not booked yet",
+        "open_text": "Please select the spool that was used.",
+        "open_text_material": "Please select the spool that was used ({material}).",
+        "lost": "{name}: usage not booked",
+        "lost_text": "{length} m of the previous print were not assigned to a spool. Please subtract them in Spoolman by hand.",
+        "gone_text": "{length} m belong to spool #{spool}, which no longer exists in Spoolman.",
+        "short": "{name}: not enough filament",
+        "short_text": "The print needs {need} g, the spool has {left} g left.",
+    },
+}
+
+
+def text(hass: HomeAssistant, key: str, **values: object) -> str:
+    """Text in the language of Home Assistant, English as fallback."""
+    lang = "de" if (hass.config.language or "").startswith("de") else "en"
+    return TEXTS[lang][key].format(**values)

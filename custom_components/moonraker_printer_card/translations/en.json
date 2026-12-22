@@ -1,0 +1,150 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Choose the printer",
+        "description": "The printer must already be set up with the Moonraker integration.",
+        "data": {
+          "device_id": "Printer"
+        }
+      },
+      "settings": {
+        "title": "Camera and notifications",
+        "description": "Both are optional and can be changed later.",
+        "data": {
+          "camera": "Camera for the picture in the notification",
+          "notify": "Phones",
+          "events": "Notify about"
+        },
+        "data_description": {
+          "notify": "Without a phone, questions about the spool and due maintenance only appear in Home Assistant."
+        }
+      }
+    },
+    "error": {
+      "not_a_printer": "This device has no print state sensor."
+    },
+    "abort": {
+      "already_configured": "This printer is already configured.",
+      "no_moonraker": "Please set up the Moonraker integration first."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Settings",
+        "menu_options": {
+          "settings": "Camera and notifications",
+          "maintenance": "Maintenance intervals"
+        }
+      },
+      "settings": {
+        "title": "Camera and notifications",
+        "description": "Both are optional and can be changed later.",
+        "data": {
+          "camera": "Camera for the picture in the notification",
+          "notify": "Phones",
+          "events": "Notify about"
+        },
+        "data_description": {
+          "notify": "Without a phone, questions about the spool and due maintenance only appear in Home Assistant."
+        }
+      },
+      "maintenance": {
+        "title": "Maintenance intervals",
+        "description": "An item is due as soon as the print hours or the months are reached. 0 = off, both 0 = hide the item.",
+        "data": {
+          "plate_hours": "Clean build plate: print hours",
+          "plate_months": "Clean build plate: months",
+          "nozzle_hours": "Clean and check nozzle: print hours",
+          "nozzle_months": "Clean and check nozzle: months",
+          "axes_hours": "Grease X/Y axes: print hours",
+          "axes_months": "Grease X/Y axes: months",
+          "z_screws_hours": "Grease Z lead screws: print hours",
+          "z_screws_months": "Grease Z lead screws: months",
+          "belts_hours": "Check belt tension: print hours",
+          "belts_months": "Check belt tension: months"
+        }
+      }
+    },
+    "abort": {
+      "not_loaded": "The printer is not loaded right now."
+    }
+  },
+  "selector": {
+    "events": {
+      "options": {
+        "done": "Print finished",
+        "removable": "Bed cooled down, part can be removed",
+        "paused": "Print paused",
+        "error": "Print error",
+        "spool": "Spool and filament",
+        "maintenance": "Maintenance due"
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "spool": {
+        "name": "Spool"
+      }
+    },
+    "sensor": {
+      "maintenance": {
+        "name": "Maintenance"
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_printer": {
+      "message": "This printer is not configured or not loaded."
+    },
+    "printer_missing": {
+      "message": "The printer entities of the Moonraker integration are missing."
+    }
+  },
+  "issues": {
+    "legacy_packages": {
+      "title": "Remove the old YAML packages for {name}",
+      "description": "The old YAML packages of this card are still active. To avoid booking twice, the integration only copies their values until then.\n\nDelete `neptune_spoolman.yaml`, `neptune_wartung.yaml` and, if present, `neptune_meldungen.yaml` from `/config/packages/` and restart Home Assistant. Spool and maintenance values are kept."
+    }
+  },
+  "services": {
+    "maintenance_done": {
+      "name": "Maintenance done",
+      "description": "Restarts the count of a maintenance item.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Entry",
+          "description": "Configured printer"
+        },
+        "item": {
+          "name": "Item",
+          "description": "One of the maintenance items"
+        }
+      }
+    },
+    "set_maintenance_interval": {
+      "name": "Change maintenance interval",
+      "description": "Sets print hours and months of a maintenance item.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Entry",
+          "description": "Configured printer"
+        },
+        "item": {
+          "name": "Item",
+          "description": "One of the maintenance items"
+        },
+        "hours": {
+          "name": "Print hours",
+          "description": "0 = off"
+        },
+        "months": {
+          "name": "Months",
+          "description": "0 = off"
+        }
+      }
+    }
+  }
+}

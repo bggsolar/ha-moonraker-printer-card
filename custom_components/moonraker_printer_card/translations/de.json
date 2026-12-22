@@ -1,0 +1,150 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Drucker wählen",
+        "description": "Der Drucker muss schon über die Moonraker-Integration eingerichtet sein.",
+        "data": {
+          "device_id": "Drucker"
+        }
+      },
+      "settings": {
+        "title": "Kamera und Push-Nachrichten",
+        "description": "Beides ist freiwillig und lässt sich später ändern.",
+        "data": {
+          "camera": "Kamera für das Bild in der Nachricht",
+          "notify": "Handys",
+          "events": "Benachrichtigen bei"
+        },
+        "data_description": {
+          "notify": "Ohne Auswahl erscheinen Rückfragen zur Spule und fällige Wartungen nur in Home Assistant."
+        }
+      }
+    },
+    "error": {
+      "not_a_printer": "Bei diesem Gerät fehlt der Sensor für den Druckstatus."
+    },
+    "abort": {
+      "already_configured": "Dieser Drucker ist schon eingerichtet.",
+      "no_moonraker": "Bitte zuerst die Moonraker-Integration einrichten."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Einstellungen",
+        "menu_options": {
+          "settings": "Kamera und Push-Nachrichten",
+          "maintenance": "Wartungsintervalle"
+        }
+      },
+      "settings": {
+        "title": "Kamera und Push-Nachrichten",
+        "description": "Beides ist freiwillig und lässt sich später ändern.",
+        "data": {
+          "camera": "Kamera für das Bild in der Nachricht",
+          "notify": "Handys",
+          "events": "Benachrichtigen bei"
+        },
+        "data_description": {
+          "notify": "Ohne Auswahl erscheinen Rückfragen zur Spule und fällige Wartungen nur in Home Assistant."
+        }
+      },
+      "maintenance": {
+        "title": "Wartungsintervalle",
+        "description": "Fällig ist ein Punkt, sobald Druckstunden oder Monate erreicht sind. 0 = aus, beide 0 = Punkt ausblenden.",
+        "data": {
+          "plate_hours": "Druckplatte reinigen: Druckstunden",
+          "plate_months": "Druckplatte reinigen: Monate",
+          "nozzle_hours": "Düse reinigen und prüfen: Druckstunden",
+          "nozzle_months": "Düse reinigen und prüfen: Monate",
+          "axes_hours": "X/Y-Achsen fetten: Druckstunden",
+          "axes_months": "X/Y-Achsen fetten: Monate",
+          "z_screws_hours": "Z-Spindeln fetten: Druckstunden",
+          "z_screws_months": "Z-Spindeln fetten: Monate",
+          "belts_hours": "Riemenspannung prüfen: Druckstunden",
+          "belts_months": "Riemenspannung prüfen: Monate"
+        }
+      }
+    },
+    "abort": {
+      "not_loaded": "Der Drucker ist gerade nicht geladen."
+    }
+  },
+  "selector": {
+    "events": {
+      "options": {
+        "done": "Druck fertig",
+        "removable": "Bett abgekühlt, Teil entnehmbar",
+        "paused": "Druck pausiert",
+        "error": "Druckfehler",
+        "spool": "Spule und Filament",
+        "maintenance": "Wartung fällig"
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "spool": {
+        "name": "Spule"
+      }
+    },
+    "sensor": {
+      "maintenance": {
+        "name": "Wartung"
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_printer": {
+      "message": "Dieser Drucker ist nicht eingerichtet oder nicht geladen."
+    },
+    "printer_missing": {
+      "message": "Die Entitäten des Druckers fehlen noch in der Moonraker-Integration."
+    }
+  },
+  "issues": {
+    "legacy_packages": {
+      "title": "Alte YAML-Pakete für {name} entfernen",
+      "description": "Die alten YAML-Pakete dieser Karte sind noch aktiv. Damit nichts doppelt gebucht wird, übernimmt die Integration bis dahin nur deren Werte.\n\nLösche `neptune_spoolman.yaml`, `neptune_wartung.yaml` und falls vorhanden `neptune_meldungen.yaml` aus `/config/packages/` und starte Home Assistant neu. Spule und Wartungsstände bleiben erhalten."
+    }
+  },
+  "services": {
+    "maintenance_done": {
+      "name": "Wartung erledigt",
+      "description": "Startet die Zählung eines Wartungspunkts neu.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Eintrag",
+          "description": "Eingerichteter Drucker"
+        },
+        "item": {
+          "name": "Wartungspunkt",
+          "description": "Einer der Wartungspunkte"
+        }
+      }
+    },
+    "set_maintenance_interval": {
+      "name": "Wartungsintervall ändern",
+      "description": "Setzt Druckstunden und Monate eines Wartungspunkts.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Eintrag",
+          "description": "Eingerichteter Drucker"
+        },
+        "item": {
+          "name": "Wartungspunkt",
+          "description": "Einer der Wartungspunkte"
+        },
+        "hours": {
+          "name": "Druckstunden",
+          "description": "0 = aus"
+        },
+        "months": {
+          "name": "Monate",
+          "description": "0 = aus"
+        }
+      }
+    }
+  }
+}

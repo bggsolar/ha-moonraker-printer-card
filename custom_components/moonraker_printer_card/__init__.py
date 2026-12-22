@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import voluptuous as vol
+from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import ConfigEntryNotReady, ServiceValidationError
@@ -28,9 +31,38 @@ _ITEM = {vol.Required("config_entry_id"): cv.string, vol.Required("item"): vol.I
 _INTERVAL = vol.All(vol.Coerce(int), vol.Range(min=0, max=100000))
 
 
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/file_details",
+        vol.Required("device_id"): cv.string,
+        vol.Required("files"): vol.All(
+            [vol.Schema({vol.Required("filename"): cv.string}, extra=vol.ALLOW_EXTRA)], vol.Length(max=20)
+        ),
+    }
+)
+@websocket_api.async_response
+async def _file_details(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Slicer details of files that Moonraker lists without them, in the order asked for."""
+    entry = next(
+        (
+            entry
+            for entry in hass.config_entries.async_loaded_entries(DOMAIN)
+            if entry.data["device_id"] == msg["device_id"]
+        ),
+        None,
+    )
+    if entry is None:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Printer not set up")
+        return
+    connection.send_result(msg["id"], [await entry.runtime_data.async_file_details(file) for file in msg["files"]])
+
+
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Serve the card and register the actions."""
     await resource.async_install(hass)
+    websocket_api.async_register_command(hass, _file_details)
 
     def printer(call: ServiceCall) -> Printer:
         entry = hass.config_entries.async_get_entry(call.data["config_entry_id"])

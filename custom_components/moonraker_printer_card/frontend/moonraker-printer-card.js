@@ -6,7 +6,7 @@
  * MIT License
  */
 
-const CARD_VERSION = "0.7.1";
+const CARD_VERSION = "0.7.2";
 
 const T = {
   de: {
@@ -445,6 +445,30 @@ class MoonrakerPrinterCard extends HTMLElement {
     }
     this._filesRev += 1;
     this._renderExtra();
+    this._loadDetails();
+  }
+
+  /* Weight, time and material that an old Moonraker does not list: our integration reads them from the files */
+  async _loadDetails() {
+    const f = this._files;
+    if (f.status !== "ok" || !this._e?.spoolSelect || !this._hass.callWS) return;
+    const open = f.list.slice(0, f.shown).filter((x) => !x.asked && (num(x.filament_weight_total) === null || num(x.estimated_time) === null));
+    if (!open.length) return;
+    for (const x of open) x.asked = true;
+    const pick = ({ asked, ...x }) => x;
+    for (const x of open) {
+      try {
+        const [found] = await this._hass.callWS({ type: "moonraker_printer_card/file_details", device_id: this._deviceId(), files: [pick(x)] });
+        if (!found || !Object.keys(found).length) continue;
+        Object.assign(x, found);
+      } catch (err) {
+        return;
+      }
+      if (this._files !== f) return;
+      this._filesRev += 1;
+      this._renderExtra();
+      if (this._printFile === x && this._root.getElementById("dlg").open && this._root.querySelector("[data-dlg=print]")) this._askPrint(x);
+    }
   }
 
   _renderFiles() {
@@ -1064,8 +1088,10 @@ class MoonrakerPrinterCard extends HTMLElement {
       return;
     }
     if (d.files) {
-      if (d.files === "more") this._files.shown += FILES_STEP;
-      else this._loadFiles();
+      if (d.files === "more") {
+        this._files.shown += FILES_STEP;
+        this._loadDetails();
+      } else this._loadFiles();
       this._renderExtra(true);
       return;
     }

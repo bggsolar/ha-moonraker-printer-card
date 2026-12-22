@@ -167,6 +167,17 @@ In OrcaSlicer under *Printer settings → Machine G-code*:
 
 Without these the card shows the current Z height.
 
+## Thanks
+
+Many features are modelled on the [Snapmaker U1 Card](https://github.com/Ironoxx/ha-snapmaker-u1-card) by
+[Ironoxx](https://github.com/Ironoxx), for example the tabs, the lock while printing and the maintenance planner.
+Thank you! If you have a Snapmaker U1, that is the card to use, and both cards work together on the spools.
+
+Thanks also to the projects this card builds on: the
+[Moonraker integration](https://github.com/marcolivierarsenault/moonraker-home-assistant),
+[Spoolman](https://github.com/Donkie/Spoolman) and the
+[Spoolman integration](https://github.com/Disane87/spoolman-homeassistant).
+
 ## Releases
 
 New versions are created automatically: raise `version` in `manifest.json` and `CARD_VERSION` in the card, merge by

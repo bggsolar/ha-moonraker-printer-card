@@ -51,8 +51,8 @@ show_stats: false
 
 ## Spulen aller Drucker mit Scan-Knopf
 
-Zeigt alle Drucker dieser Integration und die vier Köpfe eines Snapmaker U1. Antippen einer Spule oder ein Scan
-öffnet den Dialog zum Ein- und Ausbuchen.
+Zeigt alle Drucker dieser Integration und die vier Köpfe eines Snapmaker U1. Der QR-Knopf in einer Zeile scannt
+direkt für diesen Platz. Antippen einer Spule oder der große Knopf öffnet den Dialog mit allen Plätzen.
 
 ```yaml
 type: custom:moonraker-spool-scan-card

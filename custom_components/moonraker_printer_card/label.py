@@ -6,8 +6,10 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Context, HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.util import dt as dt_util
 
+from .bearer import low_energy
 from .const import CONF_LABEL_PRINTER, CONF_LABEL_SCRIPT, DOMAIN
 from .layout import async_layout, error
 
@@ -109,10 +111,13 @@ async def async_print(
         if spool is None:
             raise error("unknown_spool", spool=spool_id)
         drawing = {"payload": label(spool_id, spool, link_url), "width": WIDTH, "height": HEIGHT, "rotate": 90}
-    await hass.services.async_call(
-        MARKLIFE,
-        "print",
-        {**drawing, "device_id": [device_id], "paper_type": "gap", "density": 3, "preview": False},
-        blocking=True,
-        context=context,
-    )
+    device = dr.async_get(hass).async_get(device_id)
+    connections = device.connections if device else ()
+    async with low_energy(next((value for kind, value in connections if kind == dr.CONNECTION_BLUETOOTH), None)):
+        await hass.services.async_call(
+            MARKLIFE,
+            "print",
+            {**drawing, "device_id": [device_id], "paper_type": "gap", "density": 3, "preview": False},
+            blocking=True,
+            context=context,
+        )

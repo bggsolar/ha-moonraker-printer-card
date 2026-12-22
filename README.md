@@ -53,7 +53,8 @@ Danke auch an die Projekte, auf denen diese Karte aufbaut: die
 ## Installation
 
 Voraussetzung ist die [Moonraker-Integration](https://github.com/marcolivierarsenault/moonraker-home-assistant),
-für die Filamentbuchung zusätzlich die [Spoolman-Integration](https://github.com/Disane87/spoolman-homeassistant).
+für die Filamentbuchung zusätzlich die [Spoolman-Integration](https://github.com/Disane87/spoolman-homeassistant),
+für den Etikettendruck außerdem [hass-marklife](https://github.com/eigger/hass-marklife) mit einem Marklife-Drucker.
 Getestet mit Home Assistant 2026.2.
 
 1. HACS → ⋮ → *Benutzerdefinierte Repositories* → `https://github.com/bggsolar/ha-moonraker-printer-card`, Typ **Integration**.
@@ -62,6 +63,12 @@ Getestet mit Home Assistant 2026.2.
    Handys wählen. Die Karte wird dabei automatisch als Dashboard-Ressource eingetragen.
 
 Ohne HACS: `custom_components/moonraker_printer_card` nach `/config/custom_components/` kopieren, dann ab Schritt 2 (Neustart).
+
+### Nach einem Update
+
+Home Assistant neu starten, möglichst nicht während eines Drucks. Browser und App behalten die alte Karte oft im
+Zwischenspeicher: im Browser mit Strg + F5 neu laden, die App ganz schließen und neu öffnen. Typisches Zeichen ist die
+Meldung *Custom element doesn't exist* bei einer Karte, die mit dem Update neu dazugekommen ist.
 
 ### Umstieg von 0.4.0 oder älter
 
@@ -166,6 +173,8 @@ type: custom:moonraker-spool-label-card
 title: Spulenetiketten   # optional
 ```
 
+<img src="docs/spool-label-card.png" width="320" alt="Karte mit Suche, Layout-Auswahl und angekreuzten Spulen">
+
 **Verbindung.** Drucker wie der P15 beherrschen klassisches Bluetooth und Bluetooth Low Energy unter derselben Adresse.
 Bei einem Bluetooth-Adapter direkt an Home Assistant wählt die Integration vor jedem Druck Low Energy, sonst scheitert die
 Verbindung oft mit `BREDR.ProfileUnavailable`. Bei Streifen im Druck oder Abbrüchen hilft meist ein kürzerer Abstand.
@@ -208,9 +217,13 @@ Der Sensor *Wartung* zählt Druckstunden und Monate seit der letzten Wartung (Dr
 Z-Spindeln, Riemen). Die Intervalle änderst du durch Antippen des Wartungspunkts in der Karte oder unter
 *Konfigurieren* bei der Integration. 0 = aus. Die Startwerte sind Richtwerte.
 
+Für Automationen und eigene Knöpfe gibt es die Aktionen `moonraker_printer_card.maintenance_done` (Wartungspunkt
+erledigt) und `moonraker_printer_card.set_maintenance_interval` (Intervall ändern). Ein Beispiel steht in
+[docs/examples.md](docs/examples.md#wartung-per-knopf-als-erledigt-melden).
+
 ### Push-Nachrichten
 
-Unter *Konfigurieren* wählst du Handys und Anlässe: Druck fertig, Teil entnehmbar (Bett unter 35 °C),
+Unter *Konfigurieren → Kamera und Push-Nachrichten* wählst du Handys und Anlässe: Druck fertig, Teil entnehmbar (Bett unter 35 °C),
 Pause (mit Knöpfen zum Fortsetzen und Abbrechen), Fehler, Spule, Wartung. Fertig, Pause und Fehler
 kommen mit Kamerabild. Die Fertig-Nachricht nennt den Verbrauch, die Angabe des Slicers und den Rest auf der Spule;
 bei mehr als 10 % Abweichung kommt ein Hinweis dazu.

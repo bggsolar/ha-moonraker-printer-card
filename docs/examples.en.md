@@ -184,3 +184,20 @@ entities:
   - entity: sensor.my_printer_maintenance
     name: Due maintenance
 ```
+
+## Marking maintenance as done with a button
+
+You find the id of the entry under *Developer tools → Actions*: choose the action *Maintenance done*, pick the printer
+and switch to YAML mode.
+
+```yaml
+type: button
+name: Build plate cleaned
+icon: mdi:spray-bottle
+tap_action:
+  action: perform-action
+  perform_action: moonraker_printer_card.maintenance_done
+  data:
+    config_entry_id: ID_OF_THE_ENTRY
+    item: plate   # plate, nozzle, axes, z_screws, belts
+```

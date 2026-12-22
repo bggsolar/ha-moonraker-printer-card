@@ -1,14 +1,13 @@
 # Beispielkarten
 
+**Deutsch** | [English](examples.en.md)
+
 Zum Kopieren: im Dashboard *Bearbeiten → Karte hinzufügen → Manuell* (ganz unten in der Liste) und den Block einfügen.
 Alle Optionen der Druckerkarte stehen in der [README](../README.md#konfiguration).
 
 Ersetze `mein_drucker` durch das Präfix deines Druckers. Das ist der Teil vor `_current_print_state`
 im Namen des Sensors, zum Beispiel `mein_drucker` bei `sensor.mein_drucker_current_print_state`. Im visuellen
 Editor wählst du stattdessen das Gerät.
-
-*English: copy a block into a manual card and replace `mein_drucker` with the prefix of your printer,
-the part before `_current_print_state` in the sensor name.*
 
 ## Druckerkarte, einfachste Form
 

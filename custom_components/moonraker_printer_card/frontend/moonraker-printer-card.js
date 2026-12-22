@@ -6,7 +6,7 @@
  * MIT License
  */
 
-const CARD_VERSION = "0.7.0";
+const CARD_VERSION = "0.7.1";
 
 const T = {
   de: {
@@ -22,7 +22,7 @@ const T = {
     noDevice: "Bitte im Editor einen Moonraker-Drucker auswählen.",
     notFound: "Keine Moonraker-Entitäten gefunden für",
     temps: "Temperaturen", controls: "Steuerung", camOff: "Kamera nicht erreichbar",
-    edDevice: "Drucker (Moonraker-Gerät)", edPrefix: "oder Entitäts-Präfix (z. B. hobbyraum_neptune_4_pro)",
+    edDevice: "Drucker (Moonraker-Gerät)", edPrefix: "oder Entitäts-Präfix (z. B. mein_drucker)",
     edName: "Name", edCamera: "Kamera", edRotate: "Kamera drehen", edFlip: "Kamera spiegeln",
     edShowCam: "Kamera anzeigen", edShowStats: "Statistik anzeigen", edShowControls: "Steuerung anzeigen",
     edShowTemps: "Temperaturen anzeigen", edLive: "Live-Video statt Standbild", edRefresh: "Standbild-Intervall",

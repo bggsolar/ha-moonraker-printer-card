@@ -1,6 +1,8 @@
+<img src="custom_components/moonraker_printer_card/brand/icon.png" width="96" align="right" alt="">
+
 # Moonraker Printer Card
 
-**Deutsch** | [English](#english)
+**Deutsch** | [English](README.en.md)
 
 Eine Lovelace-Karte für Klipper-Drucker, die über die
 [Moonraker-Integration](https://github.com/marcolivierarsenault/moonraker-home-assistant)
@@ -61,8 +63,6 @@ Solange die alten Pakete aktiv sind, übernimmt die Integration nur deren Werte 
 Wartungsstände, Intervalle) und bucht selbst nichts. Unter *Einstellungen* erscheint dazu ein Reparaturhinweis.
 `spool_entity` und `maintenance_entity` in der Karte werden nicht mehr gebraucht und ignoriert.
 
-Fertige Beispiele mit Lovelace-Code stehen in [docs/examples.md](docs/examples.md).
-
 ## Konfiguration
 
 Karte hinzufügen → *Moonraker Printer Card* und den Drucker auswählen. Oder in YAML:
@@ -73,10 +73,12 @@ device_id: 0123456789abcdef   # Drucker-Gerät aus der Moonraker-Integration
 camera_rotation: 180
 ```
 
+Fertige Beispiele zum Kopieren stehen in [docs/examples.md](docs/examples.md).
+
 | Option | Standard | Beschreibung |
 |---|---|---|
 | `device_id` | – | Moonraker-Gerät (im Editor auswählbar) |
-| `prefix` | – | Alternativ: Entitäts-Präfix, z. B. `hobbyraum_neptune_4_pro` |
+| `prefix` | – | Alternativ: Entitäts-Präfix, z. B. `mein_drucker` |
 | `name` | Gerätename | Überschrift |
 | `camera` | automatisch | Kamera-Entität fest vorgeben (empfohlen, wenn der Drucker mehrere Kamera-Entitäten hat) |
 | `camera_rotation` | `0` | `0`, `90`, `180` oder `270` |
@@ -113,10 +115,9 @@ Im Browser am PC wählst du die Spule stattdessen aus einer Liste.
 Der Knopf sitzt in der Druckerkarte bei der Spule. Dort steht das Ziel schon fest: Der Dialog bietet nur diesen Drucker
 an. Steckt die Spule noch in einem anderen Drucker, nennt er den Platz, zum Beispiel den Kopf des U1, und bucht sie dort aus.
 
-Für andere Dashboards gibt es eine kleine Karte mit allen
-Plätzen. Sie kennt auch die vier Köpfe des Snapmaker U1, wenn dort die
-[U1-Karte](https://github.com/Ironoxx/ha-snapmaker-u1-card) mit Spoolman eingerichtet ist. Mit dem QR-Knopf in einer Zeile scannst du direkt für diesen Platz, mit dem großen Knopf wählst du den
-Platz nach dem Scan:
+Für andere Dashboards gibt es eine kleine Karte mit allen Plätzen. Sie kennt auch die vier Köpfe des Snapmaker U1,
+wenn dort die [U1-Karte](https://github.com/Ironoxx/ha-snapmaker-u1-card) mit Spoolman eingerichtet ist. Mit dem
+QR-Knopf in einer Zeile scannst du direkt für diesen Platz, mit dem großen Knopf wählst du den Platz nach dem Scan:
 
 ```yaml
 type: custom:moonraker-spool-scan-card
@@ -165,34 +166,6 @@ In OrcaSlicer unter *Druckereinstellungen → Machine G-code*:
 - Layer change G-code: `SET_PRINT_STATS_INFO CURRENT_LAYER={layer_num + 1}`
 
 Ohne diese Angaben zeigt die Karte die aktuelle Z-Höhe.
-
----
-
-## English
-
-A Lovelace card for Klipper printers connected through the
-[Moonraker integration](https://github.com/marcolivierarsenault/moonraker-home-assistant).
-Pick the printer device in the visual editor; the card finds all entities by itself.
-
-Features: status, lights and filament sensor; camera (live or snapshots) that can be
-**rotated and mirrored without card-mod**; running job with thumbnail, progress, layer
-(or Z height), time left, finish time, elapsed time, filament and speed; pause / resume /
-cancel; all heaters (multiple bed zones and extruders) with target −/+; part fan,
-speed factor, home, emergency stop; controls locked while printing
-(tap the lock; homing stays blocked); statistics; tabs with files (start a print after checks),
-preheat presets, temperature history, G-code line and system values. German and English.
-
-The integration that ships the card also books the filament used in Spoolman, tracks maintenance by
-print hours and months, and sends notifications with a camera picture. Spoolman QR labels can be scanned in the
-companion app to load and unload spools, also for the heads of a Snapmaker U1 (`custom:moonraker-spool-scan-card`).
-
-Install through HACS as a custom repository of type **Integration**, restart Home Assistant and add
-*Moonraker Printer Card* under *Settings → Devices & services*. Coming from 0.4.0 or older: remove the
-old dashboard entry in HACS first, then delete the old YAML packages after the setup.
-Options: see the table above, ready-made cards: [docs/examples.md](docs/examples.md).
-
-With several printers a spool can only be assigned to one of them, including the heads of a Snapmaker U1. Selecting it
-elsewhere moves it, unless the other printer is printing with it. A spool that is still assigned twice is reported.
 
 ## Releases
 

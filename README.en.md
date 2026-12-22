@@ -1,0 +1,177 @@
+<img src="custom_components/moonraker_printer_card/brand/icon.png" width="96" align="right" alt="">
+
+# Moonraker Printer Card
+
+[Deutsch](README.md) | **English**
+
+A Lovelace card for Klipper printers that are connected to Home Assistant through the
+[Moonraker integration](https://github.com/marcolivierarsenault/moonraker-home-assistant).
+In the visual editor you only pick the printer device, the card finds all entities by itself.
+
+<img src="docs/preview.png" width="420" alt="Preview of the card during a print">
+
+Made for an Elegoo Neptune 4 Pro, but it works with every printer the Moonraker integration creates.
+
+## Features
+
+- Status, light switch (`output_pin …light…`) and filament sensor in the header
+- Four tabs: overview, control, files, system (or everything in one list with `layout: list`)
+- Files on the printer with duration, weight and material; a print starts after a confirmation, with a warning about the wrong material or too little filament
+- Preheat buttons, cool down, temperatures of the last hour, G-code line
+- System values, firmware restart, shutdown, optional power switch
+- Live camera or snapshots, **can be rotated (0/90/180/270°) and mirrored** without card-mod
+- Running print: thumbnail, progress bar, file, layer *x / y*
+  (or Z height if the slicer gives no layer information), time left, finish time,
+  elapsed time, filament used, speed
+- Pause / resume / cancel (with confirmation)
+- All heaters with actual value, target and power; target with −/+ in steps of 5 °C,
+  tapping opens the exact control. Several bed zones (e.g. `heater_bed1`) and extruders are detected.
+- Part fan, speed factor, home, emergency stop (with confirmation)
+- Loaded spool from [Spoolman](https://github.com/Donkie/Spoolman) with colour and remaining weight, tapping opens the selection
+- Load and unload spools with their QR label, also for the Snapmaker U1
+- Lock while printing: temperatures, fan and speed only after tapping the lock, home not at all.
+  Pause, cancel and emergency stop always work (cancel and emergency stop with confirmation).
+- Maintenance planner by print hours and months, with due items and *Done*
+- Statistics: number of prints, total print time, filament, longest print
+- German and English, follows the Home Assistant theme (light/dark)
+
+## Installation
+
+You need the [Moonraker integration](https://github.com/marcolivierarsenault/moonraker-home-assistant) and,
+to book filament, the [Spoolman integration](https://github.com/Disane87/spoolman-homeassistant).
+Tested with Home Assistant 2026.2.
+
+1. HACS → ⋮ → *Custom repositories* → `https://github.com/bggsolar/ha-moonraker-printer-card`, type **Integration**.
+2. Download *Moonraker Printer Card* and restart Home Assistant.
+3. *Settings → Devices & services → Add integration → Moonraker Printer Card*, then choose printer, camera and
+   phones. This also adds the card as a dashboard resource.
+
+Without HACS: copy `custom_components/moonraker_printer_card` to `/config/custom_components/`, restart Home Assistant
+and continue with step 3.
+
+### Coming from 0.4.0 or older
+
+Up to 0.4.0 the repository was a *Dashboard* element in HACS. HACS cannot change the type:
+
+1. Remove *Moonraker Printer Card* in HACS and delete the entry under *Custom repositories*.
+2. Install as above, with type **Integration**. The card on your dashboard keeps its settings.
+3. **After that** delete the old packages `neptune_spoolman.yaml`, `neptune_wartung.yaml` and `neptune_meldungen.yaml`
+   from `/config/packages/` and restart Home Assistant.
+
+While the old packages are active, the integration only copies their values (spool, booked usage, maintenance,
+intervals) and books nothing itself. A repair notice under *Settings* tells you so.
+`spool_entity` and `maintenance_entity` in the card are no longer needed and are ignored.
+
+## Configuration
+
+Add a card → *Moonraker Printer Card* and pick the printer. Or in YAML:
+
+```yaml
+type: custom:moonraker-printer-card
+device_id: 0123456789abcdef   # printer device of the Moonraker integration
+camera_rotation: 180
+```
+
+Ready-made cards to copy are in [docs/examples.en.md](docs/examples.en.md).
+
+| Option | Default | Description |
+|---|---|---|
+| `device_id` | – | Moonraker device (can be picked in the editor) |
+| `prefix` | – | Alternative: entity prefix, e.g. `my_printer` |
+| `name` | device name | Heading |
+| `camera` | automatic | Use this camera entity (recommended if the printer has several) |
+| `camera_rotation` | `0` | `0`, `90`, `180` or `270` |
+| `camera_mirror` | `false` | Mirror the picture horizontally |
+| `camera_live` | `true` | Live video instead of snapshots. If the camera has no stream, the card switches to snapshots by itself. |
+| `camera_refresh` | `2` | Snapshot interval in seconds |
+| `lock_while_printing` | `true` | Lock the controls and home while printing |
+| `unlock_seconds` | `60` | How long the controls stay unlocked after the last use |
+| `layout` | `tabs` | `tabs`, or `list` = everything in one list (without files, history, G-code and system) |
+| `presets` | PLA 210/60, PETG 240/70 | Preheat: list of `name`, `nozzle`, `bed` (YAML only) |
+| `power_entity` | – | Smart plug; switching off is blocked while printing |
+| `show_camera` | `true` | Show the camera |
+| `show_temperatures` | `true` | Show temperatures |
+| `show_controls` | `true` | Show fan, speed, home, emergency stop |
+| `show_stats` | `true` | Show statistics |
+
+### Booking filament in Spoolman
+
+The integration adds the selection *Spool* to the printer, with all spools from Spoolman. The usage is booked on the
+selected spool when a print ends or is cancelled, and when the spool is changed during a pause. If Spoolman cannot be
+reached, it is booked later.
+
+Against wrong bookings: when the filament is removed, the selection changes to "- none -". After filament was inserted,
+you are asked for the spool. If the material in the file name does not match the selected spool, you are asked and
+nothing is booked before you answer. If the spool has too little filament for the print, you get a warning.
+
+### Loading and unloading spools with the QR label
+
+*Scan spool* opens the scanner of the Home Assistant app. It reads the labels made by Spoolman
+(address `…/spool/show/5` or `web+spoolman:s-5`). Then you can load the spool, unload it from the printer, set its
+location or archive it as empty. It asks first if the place is taken or a print is running.
+In a browser on a PC you pick the spool from a list instead.
+
+In the printer card the button is next to the spool. The target is already clear there: the dialog only offers this
+printer. If the spool is still in another printer, the dialog names the place, for example the head of the U1, and
+unloads it there.
+
+For other dashboards there is a small card with all places. It also knows the four heads of a Snapmaker U1 if the
+[U1 card](https://github.com/Ironoxx/ha-snapmaker-u1-card) is set up with Spoolman. The QR button in a row scans for
+that place, with the large button you choose the place after the scan:
+
+```yaml
+type: custom:moonraker-spool-scan-card
+title: Spools   # optional
+```
+
+Location and archiving need the Spoolman integration. Cards have no official access to the scanner of the app. If an
+update changes that, the list still works.
+
+### Several printers: each spool in only one place
+
+Every printer books its own usage. A spool that is assigned twice would be charged for both prints. So with every
+selection the integration checks all its other printers and the heads of a Snapmaker U1. This applies to the scan, the
+selection *Spool*, buttons in notifications and automations:
+
+| The spool is … | What happens |
+|---|---|
+| not assigned anywhere | it is loaded |
+| on another printer that is not printing | it is unloaded there and loaded here, with a notice in Home Assistant (a scan asks first) |
+| on another printer that is printing | refused until the print has ended |
+| chosen by hand in the U1 card while loaded here | it is unloaded here, with a notice |
+| assigned twice, for example because a print is running here or the U1 card assigned it by colour | only reported in Home Assistant and as a notification; please unload it from one of the places |
+
+There is nothing to set up. The check covers all printers set up in this integration and every Snapmaker U1 whose
+U1 card is connected to Spoolman. It does not know other printers, and the U1 card itself does not know the others.
+
+### Maintenance planner
+
+The sensor *Maintenance* counts print hours and months since the last maintenance (build plate, nozzle, axes, Z lead
+screws, belts). Change the intervals by tapping an item in the card or under *Configure* of the integration.
+0 = off. The initial values are guide values.
+
+### Notifications
+
+Under *Configure* you choose phones and events: print finished, part can be removed (bed below 35 °C), pause (with
+buttons to resume and cancel), error, spool, maintenance. Finished, pause and error come with a camera picture. The
+finished message gives the filament used, what the slicer said and what is left on the spool; with a difference of
+more than 10 % it adds a hint.
+
+### Layers with OrcaSlicer
+
+Many Klipper firmwares only know the layer if the slicer reports it.
+In OrcaSlicer under *Printer settings → Machine G-code*:
+
+- End of the start G-code: `SET_PRINT_STATS_INFO TOTAL_LAYER=[total_layer_count]`
+- Layer change G-code: `SET_PRINT_STATS_INFO CURRENT_LAYER={layer_num + 1}`
+
+Without these the card shows the current Z height.
+
+## Releases
+
+New versions are created automatically: raise `version` in `manifest.json` and `CARD_VERSION` in the card, merge by
+pull request, and the workflow *Release* creates the GitHub release `vX.Y.Z`. HACS then offers the update.
+
+## License
+
+MIT, see [LICENSE](LICENSE). Not affiliated with Klipper, Moonraker or any printer vendor.

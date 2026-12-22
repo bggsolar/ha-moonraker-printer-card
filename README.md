@@ -104,7 +104,7 @@ wird nachgefragt und erst nach der Antwort gebucht. Reicht der Rest nicht für d
 ### Spulen per QR-Etikett ein- und ausbuchen
 
 *Spule scannen* öffnet in der Home-Assistant-App den Scanner. Gelesen werden die Etiketten aus Spoolman
-(Adresse `…/spool/show/5` oder `web+spoolman:s-5`). Danach lässt sich die Spule einbuchen, vom Drucker nehmen,
+(Adresse `…/spool/show/5` oder `web+spoolman:s-5`). Danach lässt sich die Spule einbuchen, aus dem Drucker ausbuchen,
 einem Lagerort zuordnen oder als leer archivieren. Ist der Platz belegt oder läuft ein Druck, wird vorher nachgefragt.
 Im Browser am PC wählst du die Spule stattdessen aus einer Liste.
 

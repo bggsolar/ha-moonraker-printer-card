@@ -6,7 +6,7 @@
  * MIT License
  */
 
-const CARD_VERSION = "0.6.0";
+const CARD_VERSION = "0.6.1";
 
 const T = {
   de: {
@@ -46,7 +46,7 @@ const T = {
     scan: "Spule scannen", scanHint: "QR-Code auf dem Etikett in den Rahmen halten.", fromList: "Aus Liste wählen", scanNext: "Weitere scannen",
     notSpool: "Das ist kein Spulen-Etikett aus Spoolman.", noScanner: "Scannen geht nur in der Home-Assistant-App auf dem Handy. Bitte die Spule wählen:",
     choose: "Spule wählen", search: "Suchen", unknownSpool: "gibt es in Spoolman nicht, oder die Spule ist archiviert.", head: "Kopf", empty: "leer",
-    putOn: "Einbuchen auf", isOn: "Eingebucht auf", takeOff: "Vom Drucker nehmen", location: "Lagerort", spoolEmpty: "Spule ist leer",
+    putOn: "Einbuchen auf", isOn: "Eingebucht auf", takeOff: "Aus {place} ausbuchen", takeOffHint: "Für Spulen, die du herausnimmst. Am Drucker selbst passiert nichts.", location: "Lagerort", spoolEmpty: "Spule ist leer",
     askSwap: "wird dort ausgebucht.", askMove: "wird dafür ausgebucht:", askEmpty: "Die Spule wird in Spoolman archiviert. Rückgängig geht das dort jederzeit.",
     inPrint: "Diese Spule wird gerade gedruckt. Das geht erst nach dem Druck.", printMove: "Es läuft ein Druck. Er wird am Ende komplett auf die neue Spule gebucht.",
     pauseMove: "Der Druck ist pausiert. Der bisherige Verbrauch wird auf die alte Spule gebucht.", splitMove: "Es läuft ein Druck. Der Verbrauch wird ab jetzt auf die neue Spule gebucht.",
@@ -90,7 +90,7 @@ const T = {
     scan: "Scan spool", scanHint: "Hold the QR code of the label inside the frame.", fromList: "Choose from list", scanNext: "Scan another",
     notSpool: "This is not a Spoolman spool label.", noScanner: "Scanning only works in the Home Assistant app on a phone. Please choose the spool:",
     choose: "Choose spool", search: "Search", unknownSpool: "does not exist in Spoolman, or the spool is archived.", head: "Head", empty: "empty",
-    putOn: "Load on", isOn: "Loaded on", takeOff: "Take off the printer", location: "Location", spoolEmpty: "Spool is empty",
+    putOn: "Load on", isOn: "Loaded on", takeOff: "Unload from {place}", takeOffHint: "For spools you take out. Nothing happens on the printer itself.", location: "Location", spoolEmpty: "Spool is empty",
     askSwap: "will be unloaded there.", askMove: "will be unloaded from:", askEmpty: "The spool will be archived in Spoolman. You can undo this there at any time.",
     inPrint: "This spool is being printed. Possible once the print has ended.", printMove: "A print is running. At the end all of it is booked on the new spool.",
     pauseMove: "The print is paused. The usage so far is booked on the old spool.", splitMove: "A print is running. From now on the usage is booked on the new spool.",
@@ -1215,6 +1215,8 @@ button:disabled, span.disabled { opacity: .4; cursor: not-allowed; }
 .section.first { border-top: 0; }
 .gap { margin-top: 16px; margin-bottom: 0; }
 .pick { margin-top: 10px; }
+.hint { margin-top: 6px; }
+dialog:focus { outline: none; }
 dialog { max-height: calc(100dvh - 32px); overflow-y: auto; }
 #list { max-height: 45vh; overflow-y: auto; }
 .hname small { margin-left: 6px; color: var(--secondary-text-color); }
@@ -1427,7 +1429,7 @@ class MoonrakerSpoolDialog extends HTMLElement {
   connectedCallback() {
     if (this._root) return;
     this._root = this.attachShadow({ mode: "open" });
-    this._root.innerHTML = `<style>${STYLE}</style><dialog></dialog>`;
+    this._root.innerHTML = `<style>${STYLE}</style><dialog tabindex="-1" autofocus></dialog>`; // focus on the dialog, not on its first button
     this._dlg = this._root.querySelector("dialog");
     this._root.addEventListener("click", (e) => this._onClick(e));
     this._root.addEventListener("submit", (e) => {
@@ -1465,6 +1467,7 @@ class MoonrakerSpoolDialog extends HTMLElement {
   _open(html) {
     this._dlg.innerHTML = html;
     if (!this._dlg.open) this._dlg.showModal();
+    this._dlg.focus();
   }
 
   _buttons(...list) {
@@ -1517,7 +1520,7 @@ class MoonrakerSpoolDialog extends HTMLElement {
       <div class="fsub">${[spool.left == null ? "" : `${this._t("remaining")} ${this._left(spool)}`, here.length ? `${this._t("isOn")} ${here.map((p) => p.name).join(" + ")}` : ""].filter(Boolean).map(esc).join(" · ")}</div>
       ${free.length ? `<div class="stitle gap">${esc(this._t("putOn"))}</div>` : ""}
       ${free.map((p) => this._row(`load:${p.key}`, '<ha-icon icon="mdi:printer-3d-nozzle"></ha-icon>', p.name, p.spool ? `#${p.spool}` : this._t("empty"))).join("")}
-      ${here.length ? this._buttons(["unload", this._t("takeOff")]) : ""}
+      ${here.length ? `${this._buttons(["unload", this._takeOff(here)])}<div class="note hint">${esc(this._t("takeOffHint"))}</div>` : ""}
       ${patch ? `<form><div class="stitle gap">${esc(this._t("location"))}</div><div class="con"><input name="location" maxlength="64" list="known" autocomplete="off" value="${esc(spool.location || "")}">
         <datalist id="known">${known.map((l) => `<option value="${esc(l)}"></option>`).join("")}</datalist><button class="act plain">${esc(this._t("save"))}</button></div></form>
         ${this._buttons(["empty", this._t("spoolEmpty"), true])}` : ""}
@@ -1552,6 +1555,10 @@ class MoonrakerSpoolDialog extends HTMLElement {
       ${this._buttons(["scan", this._t("scanNext"), true], ["close", this._t("close")])}`);
   }
 
+  _takeOff(places) {
+    return this._t("takeOff").replace("{place}", () => places.map((p) => p.name).join(" + "));
+  }
+
   _label() {
     return spoolText(this._id, allSpools(this._get()).get(this._id));
   }
@@ -1584,7 +1591,7 @@ class MoonrakerSpoolDialog extends HTMLElement {
     const label = this._label();
     const id = this._id;
     const here = spoolPlaces(this._get()).filter((p) => p.spool === id);
-    const title = `${label}: ${this._t(archive ? "spoolEmpty" : "takeOff")}`;
+    const title = archive ? `${label}: ${this._t("spoolEmpty")}` : `${label}: ${this._takeOff(here)}`;
     if (archive && here.some((p) => p.busy)) return this._refuse(title, this._t("inPrint"));
     const run = async (now) => {
       for (const p of here) await assignSpool(now, p, null);

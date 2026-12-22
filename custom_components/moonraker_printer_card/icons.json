@@ -1,6 +1,9 @@
 {
   "entity": {
-    "select": { "spool": { "default": "mdi:printer-3d-nozzle" } },
+    "select": {
+      "spool": { "default": "mdi:printer-3d-nozzle" },
+      "label_layout": { "default": "mdi:label-outline" }
+    },
     "sensor": { "maintenance": { "default": "mdi:wrench-clock" } }
   },
   "services": {

@@ -60,6 +60,75 @@ title: Spools
 
 <img src="spool-scan-card.en.png" width="320" alt="Card with the spools of all printers"> <img src="spool-dialog.en.png" width="320" alt="Dialog after scanning a label">
 
+## Printing spool labels
+
+Search, tick several spools and print their labels one after the other. First choose the
+label printer in the integration, see the [README](../README.en.md#printing-spool-labels).
+
+```yaml
+type: custom:moonraker-spool-label-card
+title: Spool labels
+```
+
+<img src="spool-label-card.en.png" width="320" alt="Card with search and ticked spools">
+
+## A “Filament” page with labels and printer places
+
+Add a new view to the dashboard, open ⋮ → *Edit in YAML* there and replace the content:
+
+```yaml
+title: Filament
+path: filament
+icon: mdi:printer-3d-nozzle
+type: sections
+max_columns: 2
+sections:
+  - type: grid
+    cards:
+      - type: custom:moonraker-spool-label-card
+        title: Spool labels
+  - type: grid
+    cards:
+      - type: custom:moonraker-spool-scan-card
+        title: Spools on the printers
+```
+
+## Your own script for printing labels
+
+Only needed for other printers. A layout of your own is easier with the label designer of Spoolman, see the
+[README](../README.en.md#printing-spool-labels). Example for a MarkLife P15 with the [hass-marklife](https://github.com/eigger/hass-marklife) integration and labels of
+50 × 15 mm. Adjust address and device ID. Other printers work the same way as long as the script accepts `spool_id`.
+
+```yaml
+alias: Print spool label
+mode: queued
+fields:
+  spool_id:
+    name: Spool
+    required: true
+    selector:
+      number:
+        min: 1
+        max: 9999
+        mode: box
+sequence:
+  - action: marklife.print
+    target:
+      device_id: DEVICE_ID_OF_THE_PRINTER
+    data:
+      width: 400    # 50 × 15 mm, 8 dots per mm
+      height: 120
+      rotate: 90
+      paper_type: gap
+      density: 3
+      payload: >-
+        {{ [
+          {'type': 'qrcode', 'data': 'http://spoolman.local:7912/spool/show/' ~ (spool_id | int),
+           'x': 20, 'y': 16, 'boxsize': 3, 'border': 0, 'eclevel': 'l'},
+          {'type': 'text', 'value': '#' ~ (spool_id | int), 'font': 'ppb.ttf', 'x': 118, 'y': 14, 'size': 36}
+        ] }}
+```
+
 ## Show only while printing
 
 ```yaml

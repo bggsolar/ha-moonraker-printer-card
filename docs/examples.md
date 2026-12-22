@@ -60,6 +60,75 @@ title: Spulen
 
 <img src="spool-scan-card.png" width="320" alt="Karte mit den Spulen aller Drucker"> <img src="spool-dialog.png" width="320" alt="Dialog nach dem Scan eines Etiketts">
 
+## Spulenetiketten drucken
+
+Suchen, mehrere Spulen ankreuzen und die Etiketten nacheinander drucken. Vorher in der Integration den
+Etikettendrucker wählen, siehe [README](../README.md#spulenetiketten-drucken).
+
+```yaml
+type: custom:moonraker-spool-label-card
+title: Spulenetiketten
+```
+
+<img src="spool-label-card.png" width="320" alt="Karte mit Suche und angekreuzten Spulen">
+
+## Seite „Filamente“ mit Etiketten und Druckerplätzen
+
+Neue Ansicht im Dashboard anlegen, dort ⋮ → *In YAML bearbeiten* und den Inhalt ersetzen:
+
+```yaml
+title: Filamente
+path: filamente
+icon: mdi:printer-3d-nozzle
+type: sections
+max_columns: 2
+sections:
+  - type: grid
+    cards:
+      - type: custom:moonraker-spool-label-card
+        title: Spulenetiketten
+  - type: grid
+    cards:
+      - type: custom:moonraker-spool-scan-card
+        title: Spulen an den Druckern
+```
+
+## Eigenes Skript für den Etikettendruck
+
+Nur nötig für andere Drucker. Ein eigenes Layout geht einfacher über den Label-Designer von Spoolman, siehe
+[README](../README.md#spulenetiketten-drucken). Beispiel für einen MarkLife P15 mit der Integration [hass-marklife](https://github.com/eigger/hass-marklife) und Etiketten
+mit 50 × 15 mm. Adresse und Geräte-ID anpassen. Andere Drucker gehen genauso, solange das Skript `spool_id` annimmt.
+
+```yaml
+alias: Spulenetikett drucken
+mode: queued
+fields:
+  spool_id:
+    name: Spule
+    required: true
+    selector:
+      number:
+        min: 1
+        max: 9999
+        mode: box
+sequence:
+  - action: marklife.print
+    target:
+      device_id: GERÄTE_ID_DES_DRUCKERS
+    data:
+      width: 400    # 50 × 15 mm, 8 Punkte je mm
+      height: 120
+      rotate: 90
+      paper_type: gap
+      density: 3
+      payload: >-
+        {{ [
+          {'type': 'qrcode', 'data': 'http://spoolman.local:7912/spool/show/' ~ (spool_id | int),
+           'x': 20, 'y': 16, 'boxsize': 3, 'border': 0, 'eclevel': 'l'},
+          {'type': 'text', 'value': '#' ~ (spool_id | int), 'font': 'ppb.ttf', 'x': 118, 'y': 14, 'size': 36}
+        ] }}
+```
+
 ## Nur während eines Drucks anzeigen
 
 ```yaml

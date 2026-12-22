@@ -3,7 +3,7 @@
 from homeassistant.const import Platform
 
 DOMAIN = "moonraker_printer_card"
-PLATFORMS = [Platform.SELECT, Platform.SENSOR]
+PLATFORMS = [Platform.BUTTON, Platform.SELECT, Platform.SENSOR]
 
 CARD_FILENAME = "moonraker-printer-card.js"
 CARD_URL = f"/{DOMAIN}/{CARD_FILENAME}"
@@ -11,6 +11,9 @@ CARD_URL = f"/{DOMAIN}/{CARD_FILENAME}"
 CONF_CAMERA = "camera"
 CONF_NOTIFY = "notify"
 CONF_EVENTS = "events"
+CONF_LABEL_PRINTER = "label_printer"
+CONF_LABEL_SCRIPT = "label_script"
+CONF_LABEL_URL = "label_url"
 
 EVENT_DONE = "done"
 EVENT_REMOVABLE = "removable"

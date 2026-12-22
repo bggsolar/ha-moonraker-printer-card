@@ -35,6 +35,7 @@
         "title": "Einstellungen",
         "menu_options": {
           "settings": "Kamera und Push-Nachrichten",
+          "labels": "Etikettendruck",
           "maintenance": "Wartungsintervalle"
         }
       },
@@ -48,6 +49,20 @@
         },
         "data_description": {
           "notify": "Ohne Auswahl erscheinen Rückfragen zur Spule und fällige Wartungen nur in Home Assistant."
+        }
+      },
+      "labels": {
+        "title": "Etikettendruck",
+        "description": "Jede Spule der Spoolman-Integration bekommt einen Knopf „Etikett drucken“, dazu gibt es die Karte „Spool Label Card“. Bei mehreren 3D-Druckern reicht die Angabe bei einem.",
+        "data": {
+          "label_printer": "Etikettendrucker",
+          "label_url": "Adresse von Spoolman für den QR-Code",
+          "label_script": "Eigenes Skript statt des eingebauten Etiketts"
+        },
+        "data_description": {
+          "label_printer": "Drucker der Marklife-Integration, zum Beispiel ein P15. Ab Werk Etiketten 50 × 15 mm, andere Layouts aus Spoolman wählst du in der Karte.",
+          "label_url": "So, wie dein Handy Spoolman erreicht.",
+          "label_script": "Nur für andere Drucker. Das Skript erhält die Spulennummer als spool_id und hat Vorrang vor dem Etikettendrucker."
         }
       },
       "maintenance": {
@@ -84,9 +99,20 @@
     }
   },
   "entity": {
+    "button": {
+      "label": {
+        "name": "Etikett #{spool} drucken"
+      }
+    },
     "select": {
       "spool": {
         "name": "Spule"
+      },
+      "label_layout": {
+        "name": "Etikettenlayout",
+        "state": {
+          "built_in": "Eingebaut (50 × 15 mm)"
+        }
       }
     },
     "sensor": {
@@ -104,6 +130,33 @@
     },
     "spool_in_use": {
       "message": "Spule #{spool} wird gerade auf {place} gedruckt. Das geht erst nach dem Druck."
+    },
+    "no_label_script": {
+      "message": "Das Skript {script} für den Etikettendruck gibt es nicht."
+    },
+    "no_marklife": {
+      "message": "Die Marklife-Integration ist nicht geladen."
+    },
+    "unknown_spool": {
+      "message": "Spule #{spool} gibt es in Spoolman nicht, oder sie ist archiviert."
+    },
+    "no_spoolman_url": {
+      "message": "Die Adresse von Spoolman fehlt in den Einstellungen für den Etikettendruck."
+    },
+    "label_url_too_long": {
+      "message": "Die Adresse von Spoolman ist zu lang für den QR-Code auf dem Etikett."
+    },
+    "spoolman_unreachable": {
+      "message": "Spoolman antwortet nicht: {error}"
+    },
+    "label_layout_gone": {
+      "message": "Das gewählte Etikettenlayout gibt es in Spoolman nicht mehr. Bitte ein anderes auswählen."
+    },
+    "label_layout_broken": {
+      "message": "Das Etikettenlayout „{layout}“ aus Spoolman lässt sich nicht lesen."
+    },
+    "label_qr_too_small": {
+      "message": "Der QR-Code im gewählten Layout ist zu klein, um lesbar gedruckt zu werden. Bitte im Label-Designer von Spoolman vergrößern."
     }
   },
   "issues": {

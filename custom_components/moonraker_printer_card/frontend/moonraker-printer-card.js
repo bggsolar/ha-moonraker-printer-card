@@ -6,7 +6,7 @@
  * MIT License
  */
 
-const CARD_VERSION = "0.7.2";
+const CARD_VERSION = "0.8.0";
 
 const T = {
   de: {
@@ -51,7 +51,11 @@ const T = {
     inPrint: "Diese Spule wird gerade gedruckt. Das geht erst nach dem Druck.", printMove: "Es läuft ein Druck. Er wird am Ende komplett auf die neue Spule gebucht.",
     pauseMove: "Der Druck ist pausiert. Der bisherige Verbrauch wird auf die alte Spule gebucht.", splitMove: "Es läuft ein Druck. Der Verbrauch wird ab jetzt auf die neue Spule gebucht.",
     printOff: "Es läuft ein Druck. Ohne Spule wird er nicht gebucht.", ok: "Bestätigen", back: "Zurück",
-    doneOn: "ist eingebucht auf", doneOff: "ist ausgebucht.", doneLoc: "Lagerort gespeichert:", doneEmpty: "ist archiviert.", places: "Spulen an den Druckern", noPlaces: "Kein Drucker mit Spulenverwaltung gefunden.",
+    doneOn: "ist eingebucht auf", doneOff: "ist ausgebucht.", doneLoc: "Lagerort gespeichert:", doneEmpty: "ist archiviert.", labels: "Spulenetiketten", newest: "Neueste", pickAll: "Alle", pickNone: "Keine", pickOpen: "Ohne Etikett", labelIs: "Etikett gedruckt am", layout: "Layout", builtIn: "Eingebaut (50 × 15 mm)", layoutGone: "In Spoolman gelöscht, bitte wählen",
+    printOne: "1 Etikett drucken", printMany: "{n} Etiketten drucken", pickSome: "Spulen auswählen", askMany: "{n} Etiketten drucken? Bitte prüfen, ob die Rolle reicht.",
+    labelOf: "Etikett {i} von {n}", stopAfter: "Nach diesem anhalten", stopping: "Hält nach diesem Etikett an …", doneMany: "Gedruckt: {n}", restPicked: "Nicht gedruckte bleiben ausgewählt.",
+    noLabels: "Der Etikettendruck ist noch nicht eingerichtet: Einstellungen → Geräte & Dienste → Moonraker Printer Card → Konfigurieren → Etikettendruck.", noMatch: "Keine Spule gefunden.",
+    label: "Etikett drucken", labelRun: "Etikett wird gedruckt …", labelDone: "Etikett gedruckt:", places: "Spulen an den Druckern", noPlaces: "Kein Drucker mit Spulenverwaltung gefunden.",
   },
   en: {
     printing: "Printing", paused: "Paused", complete: "Complete", cancelled: "Cancelled",
@@ -95,7 +99,11 @@ const T = {
     inPrint: "This spool is being printed. Possible once the print has ended.", printMove: "A print is running. At the end all of it is booked on the new spool.",
     pauseMove: "The print is paused. The usage so far is booked on the old spool.", splitMove: "A print is running. From now on the usage is booked on the new spool.",
     printOff: "A print is running. Without a spool it is not booked.", ok: "Confirm", back: "Back",
-    doneOn: "is loaded on", doneOff: "is unloaded.", doneLoc: "Location saved:", doneEmpty: "is archived.", places: "Spools on the printers", noPlaces: "No printer with spool management found.",
+    doneOn: "is loaded on", doneOff: "is unloaded.", doneLoc: "Location saved:", doneEmpty: "is archived.", labels: "Spool labels", newest: "Newest", pickAll: "All", pickNone: "None", pickOpen: "Without label", labelIs: "Label printed on", layout: "Layout", builtIn: "Built-in (50 × 15 mm)", layoutGone: "Deleted in Spoolman, please select",
+    printOne: "Print 1 label", printMany: "Print {n} labels", pickSome: "Select spools", askMany: "Print {n} labels? Please check that the roll is long enough.",
+    labelOf: "Label {i} of {n}", stopAfter: "Stop after this one", stopping: "Stopping after this label …", doneMany: "Printed: {n}", restPicked: "The others stay selected.",
+    noLabels: "Label printing is not set up yet: Settings → Devices & services → Moonraker Printer Card → Configure → Label printing.", noMatch: "No spool found.",
+    label: "Print label", labelRun: "Printing label …", labelDone: "Label printed:", places: "Spools on the printers", noPlaces: "No printer with spool management found.",
   },
 };
 
@@ -1245,6 +1253,13 @@ button:disabled, span.disabled { opacity: .4; cursor: not-allowed; }
 .gap { margin-top: 16px; margin-bottom: 0; }
 .pick { margin-top: 10px; }
 .hint { margin-top: 6px; }
+.chip.sel { color: var(--primary-color); border-color: currentColor; }
+.tools { margin: 0 0 8px; }
+.lay { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: var(--secondary-text-color); }
+.lay select { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--divider-color); font: inherit; font-size: 16px;
+  background: var(--secondary-background-color); color: var(--primary-text-color); }
+.tick { color: var(--primary-color); }
+.srow .mval ha-icon { --mdc-icon-size: 16px; }
 dialog:focus { outline: none; }
 dialog { max-height: calc(100dvh - 32px); overflow-y: auto; }
 #list { max-height: 45vh; overflow-y: auto; }
@@ -1397,10 +1412,15 @@ function allSpools(hass) {
     }
     if (Number.isInteger(a.id) && a.filament_id != null && a.remaining_weight !== undefined && !a.archived) {
       spools.set(a.id, { ...spools.get(a.id), left: num(a.remaining_weight), location: a.location, material: a.filament_material,
-        name: a.filament_name, vendor: a.filament_vendor_name, color: a.filament_color_hex, own: true });
+        name: a.filament_name, vendor: a.filament_vendor_name, color: a.filament_color_hex, registered: a.registered, own: true });
     }
   }
   return new Map([...spools].sort((a, b) => a[0] - b[0]));
+}
+
+/* Button of the integration that prints the label of a spool */
+function labelButton(hass, id) {
+  return Object.keys(hass.states).find((e) => e.startsWith("button.") && hass.states[e].attributes.label_spool_id === id);
 }
 
 function spoolText(id, s) {
@@ -1565,6 +1585,7 @@ class MoonrakerSpoolDialog extends HTMLElement {
       ${patch ? `<form><div class="stitle gap">${esc(this._t("location"))}</div><div class="con"><input name="location" maxlength="64" list="known" autocomplete="off" value="${esc(spool.location || "")}">
         <datalist id="known">${known.map((l) => `<option value="${esc(l)}"></option>`).join("")}</datalist><button class="act plain">${esc(this._t("save"))}</button></div></form>
         ${this._buttons(["empty", this._t("spoolEmpty"), true])}` : ""}
+      ${labelButton(hass, id) ? this._buttons(["label", this._t("label"), true]) : ""}
       ${this._buttons(again, close)}`);
   }
 
@@ -1664,6 +1685,19 @@ class MoonrakerSpoolDialog extends HTMLElement {
     });
   }
 
+  /* Printing takes a while: show that it is under way, so that nobody taps twice */
+  _printLabel() {
+    const label = this._label();
+    const entity_id = labelButton(this._get(), this._id);
+    if (!entity_id || this._working) return;
+    this._open(`<div class="dtitle srowh"><ha-icon icon="mdi:printer-pos"></ha-icon><span class="hname">${esc(this._t("labelRun"))}</span></div>
+      <div class="note">${esc(label)}</div>`);
+    this._run(async (hass) => {
+      await hass.callService("button", "press", { entity_id });
+      return `${this._t("labelDone")} ${label}`;
+    });
+  }
+
   _onClick(ev) {
     const go = ev.composedPath().find((n) => n.dataset?.go)?.dataset.go;
     if (!go) return;
@@ -1675,6 +1709,7 @@ class MoonrakerSpoolDialog extends HTMLElement {
     else if (what === "now") this._load(rest.join(":"), true);
     else if (what === "unload") this._unload(false);
     else if (what === "empty") this._unload(true);
+    else if (what === "label") this._printLabel();
     else if (what === "run") this._run(this._job);
   }
 }
@@ -1738,6 +1773,208 @@ class MoonrakerSpoolScanCard extends HTMLElement {
   }
 }
 
+/* Choose spools and print their labels one after the other */
+class MoonrakerSpoolLabelCard extends HTMLElement {
+  static getStubConfig() {
+    return {};
+  }
+
+  setConfig(config) {
+    this._config = config || {};
+    this._render();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    this._render();
+  }
+
+  connectedCallback() {
+    if (this._root) return;
+    this._picked = new Set();
+    this._filter = "";
+    this._byNumber = false;
+    this._root = this.attachShadow({ mode: "open" });
+    this._root.innerHTML = `<style>${STYLE}</style><ha-card><div class="section first"><div id="top"></div><div id="list"></div><div id="foot"></div></div></ha-card>`;
+    this._root.addEventListener("input", (e) => {
+      if (e.target.name === "search") {
+        this._filter = e.target.value;
+        this._render();
+      }
+    });
+    this._root.addEventListener("change", (e) => {
+      if (e.target.name === "layout") this._setLayout(e.target.value);
+    });
+    this._root.addEventListener("click", (e) => {
+      const act = e.target.closest?.("[data-act]")?.dataset.act;
+      if (act) this._act(act);
+    });
+    this._render();
+  }
+
+  getCardSize() {
+    return 7;
+  }
+
+  getGridOptions() {
+    return { columns: 12, min_columns: 6 };
+  }
+
+  _t(key, values = {}) {
+    return tr(this._hass, key).replace(/\{(\w+)\}/g, (_, name) => values[name]);
+  }
+
+  /* Built-in label or a design from Spoolman; only there if the integration prints itself */
+  _layout() {
+    const id = Object.keys(this._hass.states).find((e) => e.startsWith("select.") && this._hass.states[e].attributes.label_layout !== undefined);
+    const s = this._hass.states[id];
+    return s && s.state !== "unavailable" ? { id, state: s.state, options: s.attributes.options || [] } : null;
+  }
+
+  async _setLayout(option) {
+    try {
+      await this._hass.callService("select", "select_option", { entity_id: this._layout().id, option });
+    } catch (err) {
+      this._result = { error: `${this._t("failed")}: ${err?.message || err}` };
+      this._html.layout = null;
+      this._render();
+    }
+  }
+
+  _layoutField() {
+    const l = this._layout();
+    if (!l || l.options.length < 2) return "";
+    const gone = l.options.includes(l.state) ? "" : `<option value="" selected disabled>${esc(this._t("layoutGone"))}</option>`;
+    return `<label class="lay">${esc(this._t("layout"))}<select name="layout" ${this._run ? "disabled" : ""}>${gone}${l.options.map((o) =>
+      `<option value="${esc(o)}" ${o === l.state ? "selected" : ""}>${esc(o === "built_in" ? this._t("builtIn") : o)}</option>`).join("")}</select></label>`;
+  }
+
+  /* Spools that have a label button, with the date of their label */
+  _spools() {
+    const buttons = new Map();
+    for (const [id, s] of Object.entries(this._hass.states)) {
+      if (id.startsWith("button.") && s.attributes.label_spool_id && s.state !== "unavailable") {
+        buttons.set(s.attributes.label_spool_id, { button: id, printed: s.attributes.label_printed });
+      }
+    }
+    return new Map([...allSpools(this._hass)].filter(([id]) => buttons.has(id)).map(([id, s]) => [id, { ...s, ...buttons.get(id) }]));
+  }
+
+  _shown(spools) {
+    const words = this._filter.toLowerCase().split(/\s+/).filter(Boolean);
+    const list = [...spools].filter(([id, s]) => words.every((w) => spoolText(id, s).toLowerCase().includes(w)));
+    if (this._byNumber) return list;
+    const added = (s) => Date.parse(s.registered) || 0;
+    return list.sort((a, b) => added(b[1]) - added(a[1]) || b[0] - a[0]);
+  }
+
+  _act(act) {
+    const spools = this._spools();
+    const [what, id] = act.split(":");
+    if (what === "stop") this._stop = true;
+    else if (this._run) return;
+    if (what !== "print" && what !== "stop") this._result = null;
+    if (what !== "stop") this._ask = false;
+    if (what === "pick") this._picked[this._picked.has(Number(id)) ? "delete" : "add"](Number(id));
+    else if (what === "sort") this._byNumber = id === "number";
+    else if (what === "none") this._picked.clear();
+    else if (what === "all") this._shown(spools).forEach(([n]) => this._picked.add(n));
+    else if (what === "open") {
+      this._picked.clear();
+      this._shown(spools).filter(([, s]) => !s.printed).forEach(([n]) => this._picked.add(n));
+    } else if (what === "print" && this._picked.size > 5) this._ask = true;
+    else if (what === "print" || what === "sure") this._print(spools);
+    this._render();
+  }
+
+  async _print(spools) {
+    const jobs = [...this._picked].filter((id) => spools.has(id)).sort((a, b) => a - b);
+    if (!jobs.length) return;
+    this._stop = false;
+    this._result = null;
+    let done = 0;
+    let error = "";
+    for (const id of jobs) {
+      this._run = { i: done + 1, n: jobs.length, text: spoolText(id, spools.get(id)) };
+      this._render();
+      try {
+        await this._hass.callService("button", "press", { entity_id: spools.get(id).button });
+      } catch (err) {
+        error = `${this._run.text}: ${this._t("failed")}: ${err?.message || err}`;
+        break;
+      }
+      this._picked.delete(id);
+      done += 1;
+      if (this._stop) break;
+    }
+    this._run = null;
+    this._result = { done, error, rest: done < jobs.length };
+    this._render();
+  }
+
+  _put(id, html) {
+    this._html ??= {};
+    if (this._html[id] === html) return;
+    if (id === "top") this._html = {};
+    this._html[id] = html;
+    const box = this._root.getElementById(id);
+    const top = box.scrollTop;
+    box.innerHTML = html;
+    box.scrollTop = top;
+  }
+
+  _render() {
+    if (!this._root || !this._config || !this._hass) return;
+    const spools = this._spools();
+    const title = `<div class="stitle">${esc(this._config.title || this._t("labels"))}</div>`;
+    if (!spools.size) {
+      this._put("top", `${title}<div class="note">${esc(this._t("noLabels"))}</div>`);
+      this._put("list", "");
+      this._put("foot", "");
+      return;
+    }
+    for (const id of this._picked) if (!spools.has(id)) this._picked.delete(id);
+    const lang = this._hass.locale?.language || "de";
+    const shown = this._shown(spools);
+    const chip = (act, text, on) => `<button class="chip ${on ? "sel" : ""}" data-act="${act}">${esc(text)}</button>`;
+    // The search field must survive every update, so nothing in this part changes with the state
+    this._put("top", `${title}<div class="con"><input name="search" placeholder="${esc(this._t("search"))}" aria-label="${esc(this._t("search"))}" autocomplete="off"><div id="sort" class="chips"></div></div><div id="tools"></div><div id="layout"></div>`);
+    this._put("sort", chip("sort:newest", this._t("newest"), !this._byNumber) + chip("sort:number", "#", this._byNumber));
+    this._put("tools", `<div class="presets tools">${chip("all", this._t("pickAll"))}
+      ${chip("open", `${this._t("pickOpen")} (${shown.filter(([, s]) => !s.printed).length})`)}
+      ${chip("none", this._t("pickNone"))}</div>`);
+    this._put("layout", this._layoutField());
+    this._put("list", shown.map(([id, s]) => {
+      const date = s.printed ? new Date(s.printed).toLocaleDateString(lang, { day: "2-digit", month: "2-digit" }) : "";
+      const on = this._picked.has(id);
+      return `<button class="srow" role="checkbox" aria-checked="${on}" data-act="pick:${id}" ${this._run ? "disabled" : ""}>
+        <ha-icon class="${on ? "tick" : ""}" icon="mdi:${on ? "checkbox-marked" : "checkbox-blank-outline"}"></ha-icon>${spoolDot(s)}
+        <span class="hname">${esc(spoolText(id, s))}</span>
+        ${date ? `<span class="mval" title="${esc(this._t("labelIs"))} ${esc(date)}"><ha-icon icon="mdi:label"></ha-icon> ${esc(date)}</span>` : ""}</button>`;
+    }).join("") || `<div class="note">${esc(this._t("noMatch"))}</div>`);
+    this._put("foot", this._foot());
+  }
+
+  _foot() {
+    const n = this._picked.size;
+    const act = (go, text, more = "") => `<button class="act ${more}" data-act="${go}">${esc(text)}</button>`;
+    if (this._run) {
+      const { i, n: all, text } = this._run;
+      return `<div class="gap">${esc(this._t("labelOf", { i, n: all }))}: ${esc(text)}</div><div class="bar"><div style="width:${((i - 1) / all) * 100}%"></div></div>
+        ${all > i ? `<div class="actions">${this._stop ? `<span class="note">${esc(this._t("stopping"))}</span>` : act("stop", this._t("stopAfter"), "plain")}</div>` : ""}`;
+    }
+    if (this._ask) {
+      return `<div class="dwarn"><ha-icon icon="mdi:alert"></ha-icon><span>${esc(this._t("askMany", { n }))}</span></div>
+        <div class="actions">${act("back", this._t("back"), "plain")}${act("sure", this._t("printMany", { n }))}</div>`;
+    }
+    const r = this._result;
+    const note = r ? `${r.error ? `<div class="dwarn"><ha-icon icon="mdi:alert"></ha-icon><span>${esc(r.error)}</span></div>` : ""}
+      ${r.done === undefined ? "" : `<div class="note gap">${esc(this._t("doneMany", { n: r.done }))}${r.rest ? `. ${esc(this._t("restPicked"))}` : ""}</div>`}` : "";
+    const text = n === 0 ? this._t("pickSome") : n === 1 ? this._t("printOne") : this._t("printMany", { n });
+    return `${note}<div class="actions"><button class="act" data-act="print" ${n ? "" : "disabled"}><ha-icon icon="mdi:printer-pos"></ha-icon>${esc(text)}</button></div>`;
+  }
+}
+
 /* A copy from before 0.5.0 may still be registered as a dashboard resource */
 if (!customElements.get("moonraker-printer-card")) {
   customElements.define("moonraker-printer-card", MoonrakerPrinterCard);
@@ -1746,6 +1983,9 @@ if (!customElements.get("moonraker-printer-card")) {
 if (!customElements.get("moonraker-spool-dialog")) {
   customElements.define("moonraker-spool-dialog", MoonrakerSpoolDialog);
   customElements.define("moonraker-spool-scan-card", MoonrakerSpoolScanCard);
+}
+if (!customElements.get("moonraker-spool-label-card")) {
+  customElements.define("moonraker-spool-label-card", MoonrakerSpoolLabelCard);
 }
 
 window.customCards = window.customCards || [];
@@ -1759,6 +1999,12 @@ window.customCards.push({
   type: "moonraker-spool-scan-card",
   name: "Spool Scan Card",
   description: "Scan Spoolman labels to load and unload spools (Moonraker printers and Snapmaker U1).",
+  preview: false,
+  documentationURL: "https://github.com/bggsolar/ha-moonraker-printer-card",
+}, {
+  type: "moonraker-spool-label-card",
+  name: "Spool Label Card",
+  description: "Select Spoolman spools and print their labels.",
   preview: false,
   documentationURL: "https://github.com/bggsolar/ha-moonraker-printer-card",
 });

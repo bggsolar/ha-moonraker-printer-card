@@ -43,6 +43,7 @@ Danke auch an die Projekte, auf denen diese Karte aufbaut: die
 - Bauteillüfter, Geschwindigkeitsfaktor, Home, Not-Aus (mit Rückfrage)
 - Eingelegte Spule aus [Spoolman](https://github.com/Donkie/Spoolman) mit Farbe und Restgewicht, Antippen öffnet die Auswahl
 - Spulen per QR-Etikett ein- und ausbuchen, auch für den Snapmaker U1
+- Spulenetiketten drucken: eigene Karte mit Suche und Mehrfachauswahl, dazu ein Knopf an jeder Spule der Spoolman-Integration
 - Sperre während des Drucks: Temperaturen, Lüfter und Geschwindigkeit erst nach Antippen des Schlosses, Home gar nicht.
   Pause, Abbrechen und Not-Aus bleiben immer bedienbar (mit Rückfrage bei Abbrechen und Not-Aus).
 - Wartungsplaner nach Druckstunden und Monaten, mit Fälligkeit und „Erledigt“
@@ -138,6 +139,47 @@ title: Spulen   # optional
 
 Lagerort und Archivieren brauchen die Spoolman-Integration. Für Karten gibt es keinen offiziellen Zugang zum Scanner
 der App. Sollte ein Update das ändern, bleibt die Auswahl aus der Liste.
+
+### Spulenetiketten drucken
+
+Gedruckt wird auf einem Marklife-Etikettendrucker, zum Beispiel einem P15, über die Integration
+[hass-marklife](https://github.com/eigger/hass-marklife). Einrichten:
+
+1. Drucker in hass-marklife hinzufügen, Etiketten mit 50 × 15 mm einlegen.
+2. *Einstellungen → Geräte & Dienste → Moonraker Printer Card → Konfigurieren → Etikettendruck* öffnen. Ein einzelner
+   Drucker und die Adresse von Spoolman sind schon vorgeschlagen, nur noch speichern. Bei mehreren 3D-Druckern reicht einer.
+
+Auf dem Etikett stehen der QR-Code, Nummer und Material, Filamentname sowie Hersteller mit dem Tag der ersten Verwendung.
+Gibt es in Spoolman an der Spule ein Textfeld mit dem Schlüssel `anbruch`, steht stattdessen dessen Inhalt dort.
+
+Danach gibt es drei Wege:
+
+- Die Karte *Spool Label Card*: suchen, nach Neueste oder Nummer sortieren, mehrere Spulen ankreuzen, drucken.
+  „Ohne Etikett“ wählt alle, deren Etikett noch nicht über diese Knöpfe gedruckt wurde. Bei einem Fehler hält sie an,
+  der Rest bleibt ausgewählt. Die Seite muss dabei offen bleiben.
+- Den Knopf *Etikett #5 drucken* auf der Geräteseite jeder Spule in der
+  [Spoolman-Integration](https://github.com/Disane87/spoolman-homeassistant). Neue Spulen bekommen ihn automatisch.
+- *Etikett drucken* im Dialog nach dem Scannen oder Auswählen einer Spule.
+
+```yaml
+type: custom:moonraker-spool-label-card
+title: Spulenetiketten   # optional
+```
+
+**Layout aus Spoolman (wahlweise).** Voreingestellt ist das eingebaute Etikett. Hast du im Label-Designer von Spoolman
+eigene Etiketten für Spulen entworfen, erscheint in der Karte das Feld *Layout* mit allen Entwürfen und ihrer Größe.
+Die Auswahl gilt für alle Druckknöpfe und steht auch als Entität *Etikettenlayout* am Etikettendrucker bereit. Bearbeitet
+wird nur in Spoolman; jeder Druck liest den gespeicherten Entwurf neu. Neue Entwürfe erscheinen nach höchstens einer Minute.
+
+- Die Größe im Entwurf muss zu den eingelegten Etiketten passen (P15: höchstens 15 mm Höhe).
+- Zu langer Text wird verkleinert statt abgeschnitten, mehrzeilig wird er nur, wenn der Entwurf darunter Platz lässt.
+- Der QR-Code bekommt gleich große Punkte und dafür bei Bedarf weniger Fehlerkorrektur, das Logo in der Mitte entfällt.
+- Ein Datum erscheint mit Jahr. Farben werden schwarz oder weiß.
+
+Für andere Drucker lässt sich auf derselben Seite ein eigenes Skript wählen. Es bekommt die
+Spulennummer als `spool_id` (gleichbedeutend: `spule`) und hat Vorrang. Ein Beispiel steht in
+[docs/examples.md](docs/examples.md#eigenes-skript-für-den-etikettendruck). Bricht das Skript mit `stop` ab, gilt das
+Etikett trotzdem als gedruckt, nur Fehler einer Aktion werden gemeldet.
 
 ### Mehrere Drucker: jede Spule nur an einem Platz
 

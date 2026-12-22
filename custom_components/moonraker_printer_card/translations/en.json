@@ -35,6 +35,7 @@
         "title": "Settings",
         "menu_options": {
           "settings": "Camera and notifications",
+          "labels": "Label printing",
           "maintenance": "Maintenance intervals"
         }
       },
@@ -48,6 +49,20 @@
         },
         "data_description": {
           "notify": "Without a phone, questions about the spool and due maintenance only appear in Home Assistant."
+        }
+      },
+      "labels": {
+        "title": "Label printing",
+        "description": "Gives every spool of the Spoolman integration a “Print label” button; there is also the card “Spool Label Card”. With several 3D printers, set it for one of them.",
+        "data": {
+          "label_printer": "Label printer",
+          "label_url": "Address of Spoolman for the QR code",
+          "label_script": "Your own script instead of the built-in label"
+        },
+        "data_description": {
+          "label_printer": "Printer of the Marklife integration, for example a P15. Labels of 50 × 15 mm by default; other layouts from Spoolman are selected in the card.",
+          "label_url": "The way your phone reaches Spoolman.",
+          "label_script": "Only for other printers. The script receives the spool number as spool_id and takes precedence over the label printer."
         }
       },
       "maintenance": {
@@ -84,9 +99,20 @@
     }
   },
   "entity": {
+    "button": {
+      "label": {
+        "name": "Print label #{spool}"
+      }
+    },
     "select": {
       "spool": {
         "name": "Spool"
+      },
+      "label_layout": {
+        "name": "Label layout",
+        "state": {
+          "built_in": "Built-in (50 × 15 mm)"
+        }
       }
     },
     "sensor": {
@@ -104,6 +130,33 @@
     },
     "spool_in_use": {
       "message": "Spool #{spool} is being printed on {place}. Possible once the print has ended."
+    },
+    "no_label_script": {
+      "message": "The label script {script} does not exist."
+    },
+    "no_marklife": {
+      "message": "The Marklife integration is not loaded."
+    },
+    "unknown_spool": {
+      "message": "Spool #{spool} does not exist in Spoolman, or it is archived."
+    },
+    "no_spoolman_url": {
+      "message": "The address of Spoolman is missing in the label printing settings."
+    },
+    "label_url_too_long": {
+      "message": "The address of Spoolman is too long for the QR code on the label."
+    },
+    "spoolman_unreachable": {
+      "message": "Spoolman does not answer: {error}"
+    },
+    "label_layout_gone": {
+      "message": "The selected label layout no longer exists in Spoolman. Please select another one."
+    },
+    "label_layout_broken": {
+      "message": "The label layout “{layout}” from Spoolman cannot be read."
+    },
+    "label_qr_too_small": {
+      "message": "The QR code in the selected layout is too small to be printed readably. Please enlarge it in the label designer of Spoolman."
     }
   },
   "issues": {

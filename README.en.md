@@ -41,6 +41,7 @@ Thanks also to the projects this card builds on: the
 - Part fan, speed factor, home, emergency stop (with confirmation)
 - Loaded spool from [Spoolman](https://github.com/Donkie/Spoolman) with colour and remaining weight, tapping opens the selection
 - Load and unload spools with their QR label, also for the Snapmaker U1
+- Print spool labels: a card with search and multiple selection, plus a button on every spool of the Spoolman integration
 - Lock while printing: temperatures, fan and speed only after tapping the lock, home not at all.
   Pause, cancel and emergency stop always work (cancel and emergency stop with confirmation).
 - Maintenance planner by print hours and months, with due items and *Done*
@@ -138,6 +139,47 @@ title: Spools   # optional
 
 Location and archiving need the Spoolman integration. Cards have no official access to the scanner of the app. If an
 update changes that, the list still works.
+
+### Printing spool labels
+
+Labels are printed on a Marklife label printer, for example a P15, with the integration
+[hass-marklife](https://github.com/eigger/hass-marklife). To set it up:
+
+1. Add the printer in hass-marklife and load labels of 50 × 15 mm.
+2. Open *Settings → Devices & services → Moonraker Printer Card → Configure → Label printing*. A single printer and the
+   address of Spoolman are already filled in, so just save. With several 3D printers, one of them is enough.
+
+The label shows the QR code, number and material, filament name, and vendor with the day of the first use.
+If the spool has a text field with the key `anbruch` in Spoolman, its content is printed instead of that day.
+
+Then there are three ways:
+
+- The *Spool Label Card*: search, sort by newest or number, tick several spools, print. “Without label” selects all
+  whose label has not been printed with these buttons yet. After an error it stops and the rest stays selected.
+  The page has to stay open meanwhile.
+- The button *Print label #5* on the device page of every spool in the
+  [Spoolman integration](https://github.com/Disane87/spoolman-homeassistant). New spools get it automatically.
+- *Print label* in the dialog after scanning or choosing a spool.
+
+```yaml
+type: custom:moonraker-spool-label-card
+title: Spool labels   # optional
+```
+
+**Layout from Spoolman (optional).** The built-in label is the default. If you have designed spool labels in the label
+designer of Spoolman, the card shows a *Layout* field with all designs and their size. The choice applies to all print
+buttons and is also available as the entity *Label layout* on the label printer. Editing is done in Spoolman only; every
+print reads the saved design again. New designs appear within a minute.
+
+- The size of the design has to match the labels in the printer (P15: 15 mm high at most).
+- Text that is too long shrinks instead of being cut; it only wraps if the design leaves room below.
+- The QR code gets dots of equal size, if necessary with less error correction, and the logo in its centre is left out.
+- Dates include the year. Colours become black or white.
+
+For other printers, choose a script on the same page. It receives the spool number as `spool_id`
+(or `spule`, which is the same) and takes precedence. There is an example in
+[docs/examples.en.md](docs/examples.en.md#your-own-script-for-printing-labels). If the script ends with `stop`, the label
+still counts as printed; only errors of an action are reported.
 
 ### Several printers: each spool in only one place
 

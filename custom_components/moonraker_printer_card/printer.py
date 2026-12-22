@@ -60,6 +60,7 @@ from .const import (
     LEGACY_ITEMS,
     MAINTENANCE,
 )
+from .gcode import FIELDS, async_details
 from .places import places_of, u1_sensors, u1_spools
 from .texts import text
 
@@ -72,6 +73,7 @@ TICK = timedelta(minutes=5)
 SETTLE = 5  # state, usage and file name arrive one after the other
 SENSOR_STABLE = 10
 USAGE_TOLERANCE = 0.1  # share by which slicer and printer may differ
+DETAILS_MAX = 200
 REMOVABLE_WAIT = timedelta(hours=3)
 MATERIAL = re.compile(r"(?:^|[^A-Za-z0-9])(PLA|PETG|PCTG|ABS|ASA|TPU|PVA|HIPS|PA|PC)(?![A-Za-z0-9])")
 
@@ -122,12 +124,14 @@ class Printer:
             "notified": [],  # due items that were already reported
         }
         self._lock = asyncio.Lock()
+        self._reading = asyncio.Lock()  # one file at a time, the printer may be printing
         self._unsubs: list[Any] = []
         self._sensor_timer: dict[str, Any] = {}
         self._removable: tuple[str, datetime] | None = None
         self._missing = 0
         self._twice = ""  # reported second place of the spool
         self._followed: set[str] = set()
+        self._details: dict[tuple[Any, ...], dict[str, Any]] = {}  # read from files on the printer
 
     # --- setup -----------------------------------------------------------
 
@@ -650,7 +654,33 @@ class Printer:
         except (HomeAssistantError, vol.Invalid) as err:
             _LOGGER.debug("File list not available: %s", err)
             return {}
-        return next((f for f in (result or {}).get("files", []) if f.get("filename") == filename), {})
+        file = next((f for f in (result or {}).get("files", []) if f.get("filename") == filename), None)
+        return {**file, **await self.async_file_details(file)} if file else {}
+
+    async def async_file_details(self, file: dict[str, Any]) -> dict[str, Any]:
+        """Slicer details that Moonraker did not list, read from the file itself."""
+        missing = [field for field in FIELDS if not file.get(field)]
+        if "filament_weight_total" not in missing and "estimated_time" not in missing:
+            return {}
+        key = (file["filename"], file.get("modified"), file.get("size"))
+        if (details := self._details.get(key)) is None:
+            async with self._reading:
+                if (details := self._details.get(key)) is None:
+                    entry = next(
+                        (
+                            entry
+                            for entry in self.hass.config_entries.async_entries("moonraker")
+                            if entry.entry_id in self.device.config_entries
+                        ),
+                        None,
+                    )
+                    details = await async_details(self.hass, entry.data if entry else {}, file["filename"])
+                    if details is None:
+                        return {}  # try again next time
+                    if len(self._details) >= DETAILS_MAX:
+                        self._details.pop(next(iter(self._details)))
+                    self._details[key] = details
+        return {field: details[field] for field in missing if field in details}
 
     async def _check_weight(self) -> None:
         """Warn when the spool has less filament than the file needs."""

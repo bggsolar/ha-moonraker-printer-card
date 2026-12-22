@@ -101,6 +101,9 @@
     },
     "printer_missing": {
       "message": "Die Entitäten des Druckers fehlen noch in der Moonraker-Integration."
+    },
+    "spool_in_use": {
+      "message": "Spule #{spool} wird gerade auf {place} gedruckt. Das geht erst nach dem Druck."
     }
   },
   "issues": {

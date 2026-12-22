@@ -61,6 +61,8 @@ Solange die alten Pakete aktiv sind, übernimmt die Integration nur deren Werte 
 Wartungsstände, Intervalle) und bucht selbst nichts. Unter *Einstellungen* erscheint dazu ein Reparaturhinweis.
 `spool_entity` und `maintenance_entity` in der Karte werden nicht mehr gebraucht und ignoriert.
 
+Fertige Beispiele mit Lovelace-Code stehen in [docs/examples.md](docs/examples.md).
+
 ## Konfiguration
 
 Karte hinzufügen → *Moonraker Printer Card* und den Drucker auswählen. Oder in YAML:
@@ -104,13 +106,17 @@ wird nachgefragt und erst nach der Antwort gebucht. Reicht der Rest nicht für d
 ### Spulen per QR-Etikett ein- und ausbuchen
 
 *Spule scannen* öffnet in der Home-Assistant-App den Scanner. Gelesen werden die Etiketten aus Spoolman
-(Adresse `…/spool/show/5` oder `web+spoolman:s-5`). Danach lässt sich die Spule einbuchen, vom Drucker nehmen,
+(Adresse `…/spool/show/5` oder `web+spoolman:s-5`). Danach lässt sich die Spule einbuchen, aus dem Drucker ausbuchen,
 einem Lagerort zuordnen oder als leer archivieren. Ist der Platz belegt oder läuft ein Druck, wird vorher nachgefragt.
 Im Browser am PC wählst du die Spule stattdessen aus einer Liste.
 
-Der Knopf sitzt in der Druckerkarte bei der Spule. Für andere Dashboards gibt es eine kleine Karte mit allen
+Der Knopf sitzt in der Druckerkarte bei der Spule. Dort steht das Ziel schon fest: Der Dialog bietet nur diesen Drucker
+an. Steckt die Spule noch in einem anderen Drucker, nennt er den Platz, zum Beispiel den Kopf des U1, und bucht sie dort aus.
+
+Für andere Dashboards gibt es eine kleine Karte mit allen
 Plätzen. Sie kennt auch die vier Köpfe des Snapmaker U1, wenn dort die
-[U1-Karte](https://github.com/Ironoxx/ha-snapmaker-u1-card) mit Spoolman eingerichtet ist:
+[U1-Karte](https://github.com/Ironoxx/ha-snapmaker-u1-card) mit Spoolman eingerichtet ist. Mit dem QR-Knopf in einer Zeile scannst du direkt für diesen Platz, mit dem großen Knopf wählst du den
+Platz nach dem Scan:
 
 ```yaml
 type: custom:moonraker-spool-scan-card
@@ -119,6 +125,23 @@ title: Spulen   # optional
 
 Lagerort und Archivieren brauchen die Spoolman-Integration. Für Karten gibt es keinen offiziellen Zugang zum Scanner
 der App. Sollte ein Update das ändern, bleibt die Auswahl aus der Liste.
+
+### Mehrere Drucker: jede Spule nur an einem Platz
+
+Jeder Drucker bucht seinen Verbrauch selbst. Wäre eine Spule zweimal eingebucht, würde bei beiden Drucken von ihr
+abgezogen. Deshalb prüft die Integration bei jeder Auswahl alle anderen Drucker dieser Integration und die Köpfe eines
+Snapmaker U1. Das gilt für den Scan, die Auswahl *Spule*, Knöpfe in Push-Nachrichten und Automationen:
+
+| Die Spule ist … | Das passiert |
+|---|---|
+| nirgends eingebucht | wird eingebucht |
+| an einem anderen Drucker, der nicht druckt | wird dort ausgebucht und hier eingebucht, mit Hinweis in Home Assistant (beim Scan wird vorher gefragt) |
+| an einem anderen Drucker, der gerade druckt | wird abgelehnt, bis der Druck beendet ist |
+| in der U1-Karte von Hand gewählt, aber hier eingebucht | wird hier ausgebucht, mit Hinweis |
+| doppelt eingebucht, zum Beispiel weil hier gerade gedruckt wird oder die U1-Karte sie nach Farbe selbst zugeordnet hat | nur Meldung in Home Assistant und als Push; bitte an einem Platz ausbuchen |
+
+Die Prüfung braucht keine Einstellung. Erkannt werden alle Drucker, die in dieser Integration eingerichtet sind, und
+Snapmaker U1, deren U1-Karte mit Spoolman verbunden ist. Andere Drucker kennt sie nicht. Die U1-Karte selbst kennt die anderen Drucker nicht.
 
 ### Wartungsplaner
 
@@ -166,7 +189,10 @@ companion app to load and unload spools, also for the heads of a Snapmaker U1 (`
 Install through HACS as a custom repository of type **Integration**, restart Home Assistant and add
 *Moonraker Printer Card* under *Settings → Devices & services*. Coming from 0.4.0 or older: remove the
 old dashboard entry in HACS first, then delete the old YAML packages after the setup.
-Options: see the table above.
+Options: see the table above, ready-made cards: [docs/examples.md](docs/examples.md).
+
+With several printers a spool can only be assigned to one of them, including the heads of a Snapmaker U1. Selecting it
+elsewhere moves it, unless the other printer is printing with it. A spool that is still assigned twice is reported.
 
 ## Releases
 

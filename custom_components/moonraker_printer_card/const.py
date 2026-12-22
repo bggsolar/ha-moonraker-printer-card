@@ -34,6 +34,9 @@ MAINTENANCE = {
 }
 DAYS_PER_MONTH = 30.44
 
+# States of a print that is not over yet
+ACTIVE = ("printing", "paused")
+
 # Part can be taken off once the bed is below this temperature
 BED_COLD = 35
 

@@ -6,7 +6,7 @@
  * MIT License
  */
 
-const CARD_VERSION = "0.6.0";
+const CARD_VERSION = "0.7.0";
 
 const T = {
   de: {
@@ -46,8 +46,8 @@ const T = {
     scan: "Spule scannen", scanHint: "QR-Code auf dem Etikett in den Rahmen halten.", fromList: "Aus Liste wählen", scanNext: "Weitere scannen",
     notSpool: "Das ist kein Spulen-Etikett aus Spoolman.", noScanner: "Scannen geht nur in der Home-Assistant-App auf dem Handy. Bitte die Spule wählen:",
     choose: "Spule wählen", search: "Suchen", unknownSpool: "gibt es in Spoolman nicht, oder die Spule ist archiviert.", head: "Kopf", empty: "leer",
-    putOn: "Einbuchen auf", isOn: "Eingebucht auf", takeOff: "Vom Drucker nehmen", location: "Lagerort", spoolEmpty: "Spule ist leer",
-    askSwap: "wird dort ausgebucht.", askMove: "wird dafür ausgebucht:", askEmpty: "Die Spule wird in Spoolman archiviert. Rückgängig geht das dort jederzeit.",
+    putOn: "Einbuchen auf", putHere: "Auf {place} einbuchen", scanFor: "Spule scannen für", isOn: "Eingebucht auf", takeOff: "Aus {place} ausbuchen", takeOffHint: "Für Spulen, die du herausnimmst. Am Drucker selbst passiert nichts.", location: "Lagerort", spoolEmpty: "Spule ist leer",
+    askSwap: "{old} liegt noch auf {place} und wird ausgebucht.", askMove: "Auf {place} wird die gescannte Spule ausgebucht.", askEmpty: "Die Spule wird in Spoolman archiviert. Rückgängig geht das dort jederzeit.",
     inPrint: "Diese Spule wird gerade gedruckt. Das geht erst nach dem Druck.", printMove: "Es läuft ein Druck. Er wird am Ende komplett auf die neue Spule gebucht.",
     pauseMove: "Der Druck ist pausiert. Der bisherige Verbrauch wird auf die alte Spule gebucht.", splitMove: "Es läuft ein Druck. Der Verbrauch wird ab jetzt auf die neue Spule gebucht.",
     printOff: "Es läuft ein Druck. Ohne Spule wird er nicht gebucht.", ok: "Bestätigen", back: "Zurück",
@@ -90,8 +90,8 @@ const T = {
     scan: "Scan spool", scanHint: "Hold the QR code of the label inside the frame.", fromList: "Choose from list", scanNext: "Scan another",
     notSpool: "This is not a Spoolman spool label.", noScanner: "Scanning only works in the Home Assistant app on a phone. Please choose the spool:",
     choose: "Choose spool", search: "Search", unknownSpool: "does not exist in Spoolman, or the spool is archived.", head: "Head", empty: "empty",
-    putOn: "Load on", isOn: "Loaded on", takeOff: "Take off the printer", location: "Location", spoolEmpty: "Spool is empty",
-    askSwap: "will be unloaded there.", askMove: "will be unloaded from:", askEmpty: "The spool will be archived in Spoolman. You can undo this there at any time.",
+    putOn: "Load on", putHere: "Load on {place}", scanFor: "Scan spool for", isOn: "Loaded on", takeOff: "Unload from {place}", takeOffHint: "For spools you take out. Nothing happens on the printer itself.", location: "Location", spoolEmpty: "Spool is empty",
+    askSwap: "{old} is still loaded on {place} and will be unloaded.", askMove: "The scanned spool will be unloaded from {place}.", askEmpty: "The spool will be archived in Spoolman. You can undo this there at any time.",
     inPrint: "This spool is being printed. Possible once the print has ended.", printMove: "A print is running. At the end all of it is booked on the new spool.",
     pauseMove: "The print is paused. The usage so far is booked on the old spool.", splitMove: "A print is running. From now on the usage is booked on the new spool.",
     printOff: "A print is running. Without a spool it is not booked.", ok: "Confirm", back: "Back",
@@ -1071,7 +1071,7 @@ class MoonrakerPrinterCard extends HTMLElement {
     }
     if (d.print) return this._askPrint(this._files.list[Number(d.print)]);
     if (d.dlg) return d.dlg === "print" ? this._startPrint() : this._closeDialog();
-    if (d.scan) return this._root.querySelector("moonraker-spool-dialog").scan(() => this._hass);
+    if (d.scan) return this._root.querySelector("moonraker-spool-dialog").scan(() => this._hass, this._e.spoolSelect);
     if (d.maintcfg) return this._askMaint(d.maintcfg);
     if (d.power) return this._togglePower();
     if (d.step || d.lockmore || d.preset) {
@@ -1210,11 +1210,16 @@ button:disabled, span.disabled { opacity: .4; cursor: not-allowed; }
   color: var(--primary-text-color); font: inherit; text-align: left; cursor: pointer; }
 .srow:disabled { opacity: 1; cursor: default; }
 .srow .hname, .srowh .hname { overflow-wrap: anywhere; }
-.stitle + .srow { border-top: 0; }
+.stitle + .srow, .prow .srow, .stitle + .prow { border-top: 0; }
+.prow { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--divider-color); }
+.prow .srow { flex: 1; min-width: 0; }
+.prow .mdone { flex: none; }
 .srowh { display: flex; align-items: center; gap: 10px; }
 .section.first { border-top: 0; }
 .gap { margin-top: 16px; margin-bottom: 0; }
 .pick { margin-top: 10px; }
+.hint { margin-top: 6px; }
+dialog:focus { outline: none; }
 dialog { max-height: calc(100dvh - 32px); overflow-y: auto; }
 #list { max-height: 45vh; overflow-y: auto; }
 .hname small { margin-left: 6px; color: var(--secondary-text-color); }
@@ -1427,7 +1432,7 @@ class MoonrakerSpoolDialog extends HTMLElement {
   connectedCallback() {
     if (this._root) return;
     this._root = this.attachShadow({ mode: "open" });
-    this._root.innerHTML = `<style>${STYLE}</style><dialog></dialog>`;
+    this._root.innerHTML = `<style>${STYLE}</style><dialog tabindex="-1" autofocus></dialog>`; // focus on the dialog, not on its first button
     this._dlg = this._root.querySelector("dialog");
     this._root.addEventListener("click", (e) => this._onClick(e));
     this._root.addEventListener("submit", (e) => {
@@ -1444,13 +1449,15 @@ class MoonrakerSpoolDialog extends HTMLElement {
     this._scanning = false;
   }
 
-  /* getHass instead of hass: the states change while the dialog is open */
-  scan(getHass) {
+  /* getHass instead of hass: the states change while the dialog is open.
+     target = key of the place when it is already clear where the spool goes */
+  scan(getHass, target = null) {
     this._get = getHass;
+    this._target = target;
     this._dlg.close();
     this._scanning = scanCode(getHass(), (id) => {
       this._scanning = false;
-      this.show(getHass, id);
+      this.show(getHass, id, target);
     }, (reason) => {
       this._scanning = false;
       if (reason === "alternative_options") this._pick(false);
@@ -1462,9 +1469,15 @@ class MoonrakerSpoolDialog extends HTMLElement {
     return tr(this._get(), key);
   }
 
+  /* Text with {names} replaced */
+  _fill(key, values) {
+    return this._t(key).replace(/\{(\w+)\}/g, (_, name) => values[name]);
+  }
+
   _open(html) {
     this._dlg.innerHTML = html;
     if (!this._dlg.open) this._dlg.showModal();
+    this._dlg.focus();
   }
 
   _buttons(...list) {
@@ -1496,8 +1509,9 @@ class MoonrakerSpoolDialog extends HTMLElement {
     return s?.left == null ? "" : `${fmt(this._get(), s.left)} g`;
   }
 
-  show(getHass, id) {
+  show(getHass, id, target = null) {
     this._get = getHass;
+    this._target = target;
     this._id = id;
     const hass = getHass();
     const spools = allSpools(hass);
@@ -1510,29 +1524,37 @@ class MoonrakerSpoolDialog extends HTMLElement {
     }
     const places = spoolPlaces(hass);
     const here = places.filter((p) => p.spool === id);
-    const free = places.filter((p) => p.spool !== id);
+    const fixed = places.find((p) => p.key === target);
+    const free = fixed ? [] : places.filter((p) => p.spool !== id);
+    const plan = fixed && fixed.spool !== id ? this._plan(target) : null;
     const patch = spool.own && hass.services?.spoolman?.patch_spool;
     const known = [...new Set([...spools.values()].map((s) => s.location).filter(Boolean))].sort();
     this._open(`<div class="dtitle srowh">${spoolDot(spool)}<span class="hname">${esc(spoolText(id, spool))}</span></div>
       <div class="fsub">${[spool.left == null ? "" : `${this._t("remaining")} ${this._left(spool)}`, here.length ? `${this._t("isOn")} ${here.map((p) => p.name).join(" + ")}` : ""].filter(Boolean).map(esc).join(" · ")}</div>
+      ${plan ? (plan.refuse ? this._note(plan.refuse) : `${plan.notes.map((n) => this._note(n)).join("")}
+        ${this._buttons([`now:${target}`, this._fill("putHere", { place: fixed.name })])}`) : ""}
       ${free.length ? `<div class="stitle gap">${esc(this._t("putOn"))}</div>` : ""}
       ${free.map((p) => this._row(`load:${p.key}`, '<ha-icon icon="mdi:printer-3d-nozzle"></ha-icon>', p.name, p.spool ? `#${p.spool}` : this._t("empty"))).join("")}
-      ${here.length ? this._buttons(["unload", this._t("takeOff")]) : ""}
+      ${here.length && !plan?.refuse ? `${this._buttons(["unload", this._takeOff(here), Boolean(plan)])}<div class="note hint">${esc(this._t("takeOffHint"))}</div>` : ""}
       ${patch ? `<form><div class="stitle gap">${esc(this._t("location"))}</div><div class="con"><input name="location" maxlength="64" list="known" autocomplete="off" value="${esc(spool.location || "")}">
         <datalist id="known">${known.map((l) => `<option value="${esc(l)}"></option>`).join("")}</datalist><button class="act plain">${esc(this._t("save"))}</button></div></form>
         ${this._buttons(["empty", this._t("spoolEmpty"), true])}` : ""}
       ${this._buttons(again, close)}`);
   }
 
+  _note(text) {
+    return `<div class="dwarn"><ha-icon icon="mdi:alert"></ha-icon><span>${esc(text)}</span></div>`;
+  }
+
   _ask(title, notes, run) {
     this._job = run;
     this._open(`<div class="dtitle">${esc(title)}</div>
-      ${notes.map((n) => `<div class="dwarn"><ha-icon icon="mdi:alert"></ha-icon><span>${esc(n)}</span></div>`).join("")}
+      ${notes.map((n) => this._note(n)).join("")}
       ${this._buttons([`spool:${this._id}`, this._t("back"), true], ["run", this._t("ok")])}`);
   }
 
   _refuse(title, note) {
-    this._open(`<div class="dtitle">${esc(title)}</div><div class="dwarn"><ha-icon icon="mdi:alert"></ha-icon><span>${esc(note)}</span></div>
+    this._open(`<div class="dtitle">${esc(title)}</div>${this._note(note)}
       ${this._buttons([`spool:${this._id}`, this._t("back"), true])}`);
   }
 
@@ -1552,39 +1574,51 @@ class MoonrakerSpoolDialog extends HTMLElement {
       ${this._buttons(["scan", this._t("scanNext"), true], ["close", this._t("close")])}`);
   }
 
+  _takeOff(places) {
+    return this._fill("takeOff", { place: places.map((p) => p.name).join(" + ") });
+  }
+
   _label() {
     return spoolText(this._id, allSpools(this._get()).get(this._id));
   }
 
-  _load(key) {
+  /* What loading on a place means: notes to confirm, or the reason why it is refused */
+  _plan(key) {
     const hass = this._get();
     const id = this._id;
     const label = this._label();
     const places = spoolPlaces(hass);
     const place = places.find((p) => p.key === key);
-    if (!place) return;
+    if (!place) return null;
     const title = `${label} → ${place.name}`;
     // Heads of the same U1: the U1 integration takes the spool off the other head itself
     const others = places.filter((p) => p.spool === id && p.key !== key);
     const elsewhere = others.filter((p) => p.printer !== place.printer);
-    if (elsewhere.some((p) => p.busy)) return this._refuse(title, this._t("inPrint"));
+    if (elsewhere.some((p) => p.busy)) return { title, notes: [], refuse: this._t("inPrint") };
     const notes = [];
-    if (place.spool) notes.push(`${spoolText(place.spool, allSpools(hass).get(place.spool))} ${this._t("askSwap")}`);
-    if (others.length) notes.push(`${label} ${this._t("askMove")} ${others.map((p) => p.name).join(" + ")}`);
+    if (place.spool) notes.push(this._fill("askSwap", { old: spoolText(place.spool, allSpools(hass).get(place.spool)), place: place.name }));
+    if (others.length) notes.push(this._fill("askMove", { place: others.map((p) => p.name).join(" + ") }));
     if (place.busy) notes.push(this._t(place.kind === "u1" && place.spool ? "splitMove" : place.print === "paused" ? "pauseMove" : "printMove"));
     const run = async (now) => {
-      await assignSpool(now, place, id);
       for (const p of elsewhere) await assignSpool(now, p, null);
+      await assignSpool(now, place, id);
       return `${label} ${this._t("doneOn")} ${place.name}`;
     };
-    return notes.length ? this._ask(title, notes, run) : this._run(run);
+    return { title, notes, run };
+  }
+
+  _load(key, confirmed) {
+    const plan = this._plan(key);
+    if (!plan) return undefined;
+    if (plan.refuse) return this._refuse(plan.title, plan.refuse);
+    return plan.notes.length && !confirmed ? this._ask(plan.title, plan.notes, plan.run) : this._run(plan.run);
   }
 
   _unload(archive) {
     const label = this._label();
     const id = this._id;
     const here = spoolPlaces(this._get()).filter((p) => p.spool === id);
-    const title = `${label}: ${this._t(archive ? "spoolEmpty" : "takeOff")}`;
+    const title = archive ? `${label}: ${this._t("spoolEmpty")}` : `${label}: ${this._takeOff(here)}`;
     if (archive && here.some((p) => p.busy)) return this._refuse(title, this._t("inPrint"));
     const run = async (now) => {
       for (const p of here) await assignSpool(now, p, null);
@@ -1609,9 +1643,10 @@ class MoonrakerSpoolDialog extends HTMLElement {
     if (!go) return;
     const [what, ...rest] = go.split(":");
     if (what === "close") this._dlg.close();
-    else if (what === "scan") this.scan(this._get);
-    else if (what === "spool") this.show(this._get, Number(rest[0]));
+    else if (what === "scan") this.scan(this._get, this._target);
+    else if (what === "spool") this.show(this._get, Number(rest[0]), this._target);
     else if (what === "load") this._load(rest.join(":"));
+    else if (what === "now") this._load(rest.join(":"), true);
     else if (what === "unload") this._unload(false);
     else if (what === "empty") this._unload(true);
     else if (what === "run") this._run(this._job);
@@ -1640,9 +1675,10 @@ class MoonrakerSpoolScanCard extends HTMLElement {
     this._root = this.attachShadow({ mode: "open" });
     this._root.innerHTML = `<style>${STYLE}</style><ha-card><div class="section first"></div></ha-card><moonraker-spool-dialog></moonraker-spool-dialog>`;
     this._root.querySelector("ha-card").addEventListener("click", (e) => {
-      const d = e.target.closest?.("[data-scan], [data-open]")?.dataset;
+      const d = e.target.closest?.("[data-scan], [data-place], [data-open]")?.dataset;
       const dialog = this._root.querySelector("moonraker-spool-dialog");
       if (d?.scan) dialog.scan(() => this._hass);
+      else if (d?.place) dialog.scan(() => this._hass, d.place);
       else if (d?.open) dialog.show(() => this._hass, Number(d.open));
     });
     if (this._hass) this._render();
@@ -1665,8 +1701,9 @@ class MoonrakerSpoolScanCard extends HTMLElement {
       ${places.map((p) => {
         const s = spools.get(p.spool);
         const left = s?.left == null ? "" : `${fmt(hass, s.left)} g`;
-        return `<button class="srow" ${p.spool ? `data-open="${p.spool}"` : "disabled"}>${spoolDot(s)}<span class="hname">${esc(p.name)}<br>
-          <span class="fsub">${esc(p.spool ? spoolText(p.spool, s) : tr(hass, "empty"))}</span></span><span class="mval">${esc(left)}</span></button>`;
+        return `<div class="prow"><button class="srow" ${p.spool ? `data-open="${p.spool}"` : "disabled"}>${spoolDot(s)}<span class="hname">${esc(p.name)}<br>
+          <span class="fsub">${esc(p.spool ? spoolText(p.spool, s) : tr(hass, "empty"))}</span></span><span class="mval">${esc(left)}</span></button>
+          <button class="mdone" data-place="${esc(p.key)}" title="${esc(tr(hass, "scanFor"))} ${esc(p.name)}"><ha-icon icon="mdi:qrcode-scan"></ha-icon></button></div>`;
       }).join("") || `<div class="note">${esc(tr(hass, "noPlaces"))}</div>`}
       <div class="actions"><button class="act" data-scan="1"><ha-icon icon="mdi:qrcode-scan"></ha-icon>${esc(tr(hass, "scan"))}</button></div>`;
     if (html === this._sig) return;

@@ -5,6 +5,8 @@ and when the spool is changed during a pause. Safeguards:
 - filament removed (filament sensor): the selection is cleared
 - filament inserted or print started without a spool: question
 - material in the file name does not match the spool: question, nothing is booked
+- spool assigned to another printer or to a head of a Snapmaker U1: given up there, or
+  refused while that printer is printing with it
 - spool changed while printing: a correction for the usage since the last booking
   (filament can only be swapped during a pause)
 What cannot be assigned to a spool stays open until the next print starts.
@@ -24,7 +26,7 @@ from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, STATE_OFF, STATE_ON
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
@@ -40,6 +42,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    ACTIVE,
     BED_COLD,
     CONF_CAMERA,
     CONF_EVENTS,
@@ -57,13 +60,13 @@ from .const import (
     LEGACY_ITEMS,
     MAINTENANCE,
 )
+from .places import places_of, u1_sensors, u1_spools
 from .texts import text
 
 _LOGGER = logging.getLogger(__name__)
 
 STORAGE_VERSION = 1
 STATE_SUFFIX = "_current_print_state"
-ACTIVE = ("printing", "paused")
 IDLE = ("standby", "complete", "cancelled", "error")
 TICK = timedelta(minutes=5)
 SETTLE = 5  # state, usage and file name arrive one after the other
@@ -123,6 +126,8 @@ class Printer:
         self._sensor_timer: dict[str, Any] = {}
         self._removable: tuple[str, datetime] | None = None
         self._missing = 0
+        self._twice = ""  # reported second place of the spool
+        self._followed: set[str] = set()
 
     # --- setup -----------------------------------------------------------
 
@@ -168,6 +173,7 @@ class Printer:
         for cancel in self._sensor_timer.values():
             cancel()
         self._unsubs, self._sensor_timer = [], {}
+        self._followed.clear()
         await self._store.async_save(self._data)
 
     def _id(self, domain: str, key: str) -> str:
@@ -265,6 +271,8 @@ class Printer:
         if self._check_legacy():
             return
         self._refresh_spool()
+        self._follow_u1()
+        self._check_twice()
         self._check_maintenance()
         self._run(self._book("tick"))
 
@@ -345,7 +353,7 @@ class Printer:
         elif action.startswith("SPOOL_"):
             label = next((o for o in self.spool_options() if o.startswith(f"#{action[6:]} ")), None)
             if label:
-                self.select_spool(label)
+                self._run(self._select_by_button(label))
         elif action == "RESUME" and paused:
             self._run(self._press("resume_print"))
         elif action == "CANCEL" and paused:
@@ -429,7 +437,106 @@ class Printer:
         previous = (self._data["spool"], self._data["label"])
         self._data["spool"], self._data["label"] = new, label if new else ""
         self._changed()
+        self._check_twice()
         self._run(self._book("spool", previous))
+
+    # --- one place per spool ---------------------------------------------
+
+    @property
+    def spool(self) -> int:
+        """Number of the loaded spool, 0 = none."""
+        return self._data["spool"]
+
+    @property
+    def busy(self) -> bool:
+        """A print is running or paused."""
+        return self._state("current_print_state") in ACTIVE
+
+    async def async_release(self) -> None:
+        """Give up the spool because it is used elsewhere."""
+        self.select_spool(None)
+
+    async def async_select_spool(self, label: str) -> None:
+        """Change the loaded spool and take it off any other place."""
+        found = re.match(r"#(\d+) ", label)
+        spool = int(found[1]) if found else 0
+        if not spool or spool == self.spool or self._legacy_active():
+            self.select_spool(label)
+            return
+        places = places_of(self.hass, spool, self)
+        if busy := [place.name for place in places if place.busy]:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="spool_in_use",
+                translation_placeholders={"spool": str(spool), "place": ", ".join(busy)},
+            )
+        moved = []
+        for place in places:
+            try:
+                await place.release()
+                moved.append(place.name)
+            except (HomeAssistantError, vol.Invalid) as err:
+                _LOGGER.warning("Spool %s could not be taken off %s: %s", spool, place.name, err)
+        self.select_spool(label)
+        if moved:
+            self._moved(spool, self.name, ", ".join(moved))
+
+    async def _select_by_button(self, label: str) -> None:
+        try:
+            await self.async_select_spool(label)
+        except ServiceValidationError as err:
+            values = err.translation_placeholders or {}
+            title = text(self.hass, "in_use", spool=values["spool"])
+            message = text(self.hass, "in_use_text", old=values["place"])
+            self._notice("in_use", title, message)
+            self._push(EVENT_SPOOL, title, message, urgent=True, tag="place")
+
+    @callback
+    def _moved(self, spool: int, new: str, old: str) -> None:
+        self._notice("moved", text(self.hass, "moved", spool=spool),
+                     text(self.hass, "moved_text", new=new, old=old))
+
+    @callback
+    def _follow_u1(self) -> None:
+        """The U1 card does not know the other printers, so watch what it assigns."""
+        if new := {entity.entity_id for entity in u1_sensors(self.hass)} - self._followed:
+            self._followed |= new
+            self._unsubs.append(async_track_state_change_event(self.hass, list(new), self._on_u1))
+
+    @callback
+    def _on_u1(self, event: Event[EventStateChangedData]) -> None:
+        old, new = u1_spools(event.data["old_state"]), u1_spools(event.data["new_state"])
+        spool = self.spool
+        if not spool or new is None or self._legacy_active():
+            return
+        heads = {head for head, assigned in new.items() if assigned["id"] == spool}
+        before = {head for head, assigned in (old or {}).items() if assigned["id"] == spool}
+        if old is not None and heads == before:
+            return
+        # Chosen by hand just now: it is there. The U1 card also assigns by colour, that may be wrong.
+        chosen = old is not None and not before and any(new[head].get("manual") for head in heads)
+        if chosen and not self.busy:
+            names = ", ".join(place.name for place in places_of(self.hass, spool, self))
+            self.select_spool(None)
+            self._moved(spool, names, self.name)
+        else:
+            self._check_twice()
+
+    @callback
+    def _check_twice(self) -> None:
+        """Report a spool that is assigned in two places."""
+        spool = self.spool
+        names = ", ".join(place.name for place in places_of(self.hass, spool, self)) if spool else ""
+        key = f"{spool} {names}" if names else ""
+        if key == self._twice:
+            return
+        self._twice = key
+        if not key:
+            self._dismiss("twice")
+            return
+        title = text(self.hass, "twice", spool=spool)
+        message = text(self.hass, "twice_text", name=self.name, old=names)
+        self._notice("twice", title, message)
+        self._push(EVENT_SPOOL, title, message, tag="place")
 
     # --- booking ---------------------------------------------------------
 

@@ -110,7 +110,8 @@ Z-Spindeln, Riemen). Die Intervalle änderst du durch Antippen des Wartungspunkt
 
 Unter *Konfigurieren* wählst du Handys und Anlässe: Druck fertig, Teil entnehmbar (Bett unter 35 °C),
 Pause (mit Knöpfen zum Fortsetzen und Abbrechen), Fehler, Spule, Wartung. Fertig, Pause und Fehler
-kommen mit Kamerabild.
+kommen mit Kamerabild. Die Fertig-Nachricht nennt den Verbrauch, die Angabe des Slicers und den Rest auf der Spule;
+bei mehr als 10 % Abweichung kommt ein Hinweis dazu.
 
 ### Schichtanzeige mit OrcaSlicer
 

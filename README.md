@@ -23,6 +23,7 @@ den die Moonraker-Integration anlegt.
 - Alle Heizungen mit Ist-, Sollwert und Leistung; Sollwert per −/+ in 5-°C-Schritten,
   Antippen öffnet den genauen Regler. Mehrere Bettzonen (z. B. `heater_bed1`) und Extruder werden erkannt.
 - Bauteillüfter, Geschwindigkeitsfaktor, Home, Not-Aus (mit Rückfrage)
+- Optional: eingelegte Spule aus [Spoolman](https://github.com/Donkie/Spoolman) mit Farbe und Restgewicht, Antippen öffnet die Auswahl
 - Statistik: Anzahl Drucke, Gesamtdruckzeit, Filament, längster Druck
 - Deutsch und Englisch, folgt dem HA-Theme (hell/dunkel)
 
@@ -59,10 +60,24 @@ camera_rotation: 180
 | `camera_mirror` | `false` | Bild horizontal spiegeln |
 | `camera_live` | `true` | Live-Video statt Standbilder. Liefert die Kamera keinen Stream, schaltet die Karte automatisch auf Standbilder um. |
 | `camera_refresh` | `2` | Standbild-Intervall in Sekunden |
+| `spool_entity` | – | Auswahlliste (`input_select`) mit der eingelegten Spule, siehe [Spoolman](#filamentverbrauch-in-spoolman-buchen) |
 | `show_camera` | `true` | Kamera anzeigen |
 | `show_temperatures` | `true` | Temperaturen anzeigen |
 | `show_controls` | `true` | Lüfter, Geschwindigkeit, Home, Not-Aus anzeigen |
 | `show_stats` | `true` | Statistik anzeigen |
+
+### Filamentverbrauch in Spoolman buchen
+
+[`examples/spoolman_package.yaml`](examples/spoolman_package.yaml) ist ein fertiges
+Home-Assistant-Paket. Es füllt eine Auswahlliste mit den Spulen aus Spoolman und bucht den
+Verbrauch des Drucks auf die gewählte Spule: alle 5 Minuten sowie bei Druckende, Abbruch und
+Spulenwechsel. Ist Spoolman nicht erreichbar, wird später nachgebucht.
+
+1. Voraussetzung: Integrationen *Moonraker* und [*Spoolman*](https://github.com/Disane87/spoolman-homeassistant) (HACS).
+2. Datei als `/config/packages/neptune_spoolman.yaml` ablegen, bei anderem Drucker das Präfix
+   `hobbyraum_neptune_4_pro` ersetzen, Home Assistant neu starten. Pakete müssen aktiv sein
+   (`homeassistant: packages: !include_dir_named packages`).
+3. In der Karte `spool_entity: input_select.neptune_spule` eintragen.
 
 ### Schichtanzeige mit OrcaSlicer
 
@@ -86,7 +101,8 @@ Features: status, lights and filament sensor; camera (live or snapshots) that ca
 **rotated and mirrored without card-mod**; running job with thumbnail, progress, layer
 (or Z height), time left, finish time, elapsed time, filament and speed; pause / resume /
 cancel; all heaters (multiple bed zones and extruders) with target −/+; part fan,
-speed factor, home, emergency stop; statistics. German and English.
+speed factor, home, emergency stop; statistics; optional loaded spool from Spoolman (`spool_entity`), with a
+Home Assistant package in `examples/` that books the filament used. German and English.
 
 Install through HACS as a custom repository of type **Dashboard**, or copy
 `moonraker-printer-card.js` to `/config/www/` and add it as a resource.

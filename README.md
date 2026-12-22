@@ -24,6 +24,9 @@ den die Moonraker-Integration anlegt.
   Antippen öffnet den genauen Regler. Mehrere Bettzonen (z. B. `heater_bed1`) und Extruder werden erkannt.
 - Bauteillüfter, Geschwindigkeitsfaktor, Home, Not-Aus (mit Rückfrage)
 - Optional: eingelegte Spule aus [Spoolman](https://github.com/Donkie/Spoolman) mit Farbe und Restgewicht, Antippen öffnet die Auswahl
+- Sperre während des Drucks: Temperaturen, Lüfter und Geschwindigkeit erst nach Antippen des Schlosses, Home gar nicht.
+  Pause, Abbrechen und Not-Aus bleiben immer bedienbar (mit Rückfrage bei Abbrechen und Not-Aus).
+- Optional: Wartungsplaner nach Druckstunden, mit Fälligkeit und „Erledigt“
 - Statistik: Anzahl Drucke, Gesamtdruckzeit, Filament, längster Druck
 - Deutsch und Englisch, folgt dem HA-Theme (hell/dunkel)
 
@@ -61,6 +64,9 @@ camera_rotation: 180
 | `camera_live` | `true` | Live-Video statt Standbilder. Liefert die Kamera keinen Stream, schaltet die Karte automatisch auf Standbilder um. |
 | `camera_refresh` | `2` | Standbild-Intervall in Sekunden |
 | `spool_entity` | – | Auswahlliste (`input_select`) mit der eingelegten Spule, siehe [Spoolman](#filamentverbrauch-in-spoolman-buchen) |
+| `maintenance_entity` | – | Sensor mit Wartungspunkten, siehe [Wartung](#wartungsplaner) |
+| `lock_while_printing` | `true` | Regler und Home während des Drucks sperren |
+| `unlock_seconds` | `60` | So lange bleiben die Regler nach der letzten Bedienung entsperrt |
 | `show_camera` | `true` | Kamera anzeigen |
 | `show_temperatures` | `true` | Temperaturen anzeigen |
 | `show_controls` | `true` | Lüfter, Geschwindigkeit, Home, Not-Aus anzeigen |
@@ -70,14 +76,26 @@ camera_rotation: 180
 
 [`examples/spoolman_package.yaml`](examples/spoolman_package.yaml) ist ein fertiges
 Home-Assistant-Paket. Es füllt eine Auswahlliste mit den Spulen aus Spoolman und bucht den
-Verbrauch des Drucks auf die gewählte Spule: alle 5 Minuten sowie bei Druckende, Abbruch und
-Spulenwechsel. Ist Spoolman nicht erreichbar, wird später nachgebucht.
+Verbrauch des Drucks auf die gewählte Spule: bei Druckende, Abbruch und Spulenwechsel in der
+Pause. Ist Spoolman nicht erreichbar, wird später nachgebucht.
+
+Gegen Fehlbuchungen: Wird das Filament entnommen, springt die Auswahl auf „- keine -“. Nach dem
+Einlegen fragt das Paket per Push nach der Spule. Passt das Material im Dateinamen nicht zur
+gewählten Spule, wird nachgefragt und erst nach der Antwort gebucht.
 
 1. Voraussetzung: Integrationen *Moonraker* und [*Spoolman*](https://github.com/Disane87/spoolman-homeassistant) (HACS).
 2. Datei als `/config/packages/neptune_spoolman.yaml` ablegen, bei anderem Drucker das Präfix
    `hobbyraum_neptune_4_pro` ersetzen, Home Assistant neu starten. Pakete müssen aktiv sein
    (`homeassistant: packages: !include_dir_named packages`).
+   Für Push-Nachrichten `notify.mobile_app_mein_handy` durch das eigene Gerät ersetzen.
 3. In der Karte `spool_entity: input_select.neptune_spule` eintragen.
+
+### Wartungsplaner
+
+[`examples/maintenance_package.yaml`](examples/maintenance_package.yaml) zählt die Druckstunden seit der
+letzten Wartung (Druckplatte, Düse, Achsen, Z-Spindeln, Riemen). Datei als
+`/config/packages/neptune_wartung.yaml` ablegen, HA neu starten und
+`maintenance_entity: sensor.neptune_wartung` eintragen. Die Intervalle stehen oben in der Datei.
 
 ### Schichtanzeige mit OrcaSlicer
 
@@ -101,7 +119,8 @@ Features: status, lights and filament sensor; camera (live or snapshots) that ca
 **rotated and mirrored without card-mod**; running job with thumbnail, progress, layer
 (or Z height), time left, finish time, elapsed time, filament and speed; pause / resume /
 cancel; all heaters (multiple bed zones and extruders) with target −/+; part fan,
-speed factor, home, emergency stop; statistics; optional loaded spool from Spoolman (`spool_entity`), with a
+speed factor, home, emergency stop; controls locked while printing
+(tap the lock; homing stays blocked); optional maintenance planner (`maintenance_entity`); statistics; optional loaded spool from Spoolman (`spool_entity`), with a
 Home Assistant package in `examples/` that books the filament used. German and English.
 
 Install through HACS as a custom repository of type **Dashboard**, or copy

@@ -6,7 +6,7 @@
  * MIT License
  */
 
-const CARD_VERSION = "0.5.1";
+const CARD_VERSION = "0.6.0";
 
 const T = {
   de: {
@@ -43,6 +43,15 @@ const T = {
     warnNoSpool: "Es ist keine Spule gewählt.", warnMaterial: "Material passt nicht zur gewählten Spule", warnWeight: "Filament reicht nicht: Rest",
     warnName: "Dieser Dateiname lässt sich nicht starten.", warnBusy: "Der Drucker ist nicht bereit.",
     hoursInt: "Druckstunden", monthsInt: "Monate", zeroOff: "0 = aus", inDays: "Tagen", edLayout: "Aufteilung", edPower: "Netzschalter (Steckdose)",
+    scan: "Spule scannen", scanHint: "QR-Code auf dem Etikett in den Rahmen halten.", fromList: "Aus Liste wählen", scanNext: "Weitere scannen",
+    notSpool: "Das ist kein Spulen-Etikett aus Spoolman.", noScanner: "Scannen geht nur in der Home-Assistant-App auf dem Handy. Bitte die Spule wählen:",
+    choose: "Spule wählen", search: "Suchen", unknownSpool: "gibt es in Spoolman nicht, oder die Spule ist archiviert.", head: "Kopf", empty: "leer",
+    putOn: "Einbuchen auf", isOn: "Eingebucht auf", takeOff: "Vom Drucker nehmen", location: "Lagerort", spoolEmpty: "Spule ist leer",
+    askSwap: "wird dort ausgebucht.", askMove: "wird dafür ausgebucht:", askEmpty: "Die Spule wird in Spoolman archiviert. Rückgängig geht das dort jederzeit.",
+    inPrint: "Diese Spule wird gerade gedruckt. Das geht erst nach dem Druck.", printMove: "Es läuft ein Druck. Er wird am Ende komplett auf die neue Spule gebucht.",
+    pauseMove: "Der Druck ist pausiert. Der bisherige Verbrauch wird auf die alte Spule gebucht.", splitMove: "Es läuft ein Druck. Der Verbrauch wird ab jetzt auf die neue Spule gebucht.",
+    printOff: "Es läuft ein Druck. Ohne Spule wird er nicht gebucht.", ok: "Bestätigen", back: "Zurück",
+    doneOn: "ist eingebucht auf", doneOff: "ist ausgebucht.", doneLoc: "Lagerort gespeichert:", doneEmpty: "ist archiviert.", places: "Spulen an den Druckern", noPlaces: "Kein Drucker mit Spulenverwaltung gefunden.",
   },
   en: {
     printing: "Printing", paused: "Paused", complete: "Complete", cancelled: "Cancelled",
@@ -78,6 +87,15 @@ const T = {
     warnNoSpool: "No spool selected.", warnMaterial: "Material does not match the selected spool", warnWeight: "Not enough filament: left",
     warnName: "This file name cannot be started.", warnBusy: "The printer is not ready.",
     hoursInt: "Print hours", monthsInt: "Months", zeroOff: "0 = off", inDays: "days", edLayout: "Layout", edPower: "Power switch (smart plug)",
+    scan: "Scan spool", scanHint: "Hold the QR code of the label inside the frame.", fromList: "Choose from list", scanNext: "Scan another",
+    notSpool: "This is not a Spoolman spool label.", noScanner: "Scanning only works in the Home Assistant app on a phone. Please choose the spool:",
+    choose: "Choose spool", search: "Search", unknownSpool: "does not exist in Spoolman, or the spool is archived.", head: "Head", empty: "empty",
+    putOn: "Load on", isOn: "Loaded on", takeOff: "Take off the printer", location: "Location", spoolEmpty: "Spool is empty",
+    askSwap: "will be unloaded there.", askMove: "will be unloaded from:", askEmpty: "The spool will be archived in Spoolman. You can undo this there at any time.",
+    inPrint: "This spool is being printed. Possible once the print has ended.", printMove: "A print is running. At the end all of it is booked on the new spool.",
+    pauseMove: "The print is paused. The usage so far is booked on the old spool.", splitMove: "A print is running. From now on the usage is booked on the new spool.",
+    printOff: "A print is running. Without a spool it is not booked.", ok: "Confirm", back: "Back",
+    doneOn: "is loaded on", doneOff: "is unloaded.", doneLoc: "Location saved:", doneEmpty: "is archived.", places: "Spools on the printers", noPlaces: "No printer with spool management found.",
   },
 };
 
@@ -230,7 +248,7 @@ function fmtEta(hass, id) {
   return d.toDateString() === new Date().toDateString() ? time : `${tr(hass, "tomorrow")} ${time}`;
 }
 
-const CLICKS = ["press", "toggle", "step", "more", "lockmore", "lock", "done", "tab", "files", "print", "dlg", "preset", "power", "maintcfg"];
+const CLICKS = ["press", "toggle", "step", "more", "lockmore", "lock", "done", "tab", "files", "print", "dlg", "preset", "power", "maintcfg", "scan"];
 
 class MoonrakerPrinterCard extends HTMLElement {
   static getConfigElement() {
@@ -280,7 +298,7 @@ class MoonrakerPrinterCard extends HTMLElement {
   connectedCallback() {
     if (!this._root) {
       this._root = this.attachShadow({ mode: "open" });
-      this._root.innerHTML = `<style>${STYLE}</style><ha-card><div id="head"></div><div id="tabs"></div><div id="cam"></div><div id="body"></div><div id="extra"></div><dialog id="dlg"></dialog></ha-card>`;
+      this._root.innerHTML = `<style>${STYLE}</style><ha-card><div id="head"></div><div id="tabs"></div><div id="cam"></div><div id="body"></div><div id="extra"></div><dialog id="dlg"></dialog></ha-card><moonraker-spool-dialog></moonraker-spool-dialog>`;
       this._root.addEventListener("click", (e) => this._onClick(e));
       this._root.addEventListener("submit", (e) => this._onSubmit(e));
       this._root.addEventListener("input", (e) => {
@@ -919,7 +937,8 @@ class MoonrakerPrinterCard extends HTMLElement {
     const a = e.spool ? hass.states[e.spool].attributes : {};
     const left = num(a.remaining_weight);
     const hex = /^#?([0-9a-f]{6})/i.exec(a.filament_color_hex || "")?.[1];
-    return `<div class="section"><div class="stitle">${esc(tr(hass, "spool"))}</div>
+    return `<div class="section"><div class="stitle">${esc(tr(hass, "spool"))}
+      <button class="chip lock" data-scan="1"><ha-icon icon="mdi:qrcode-scan"></ha-icon>&nbsp;${esc(tr(hass, "scan"))}</button></div>
       <div class="heater spool" data-more="${esc(e.spoolSelect)}">
         ${chosen && hex ? `<span class="dot" style="background:#${hex}"></span>` : `<ha-icon icon="mdi:printer-3d-nozzle${chosen ? "" : "-alert"}"></ha-icon>`}
         <div class="hname ${chosen ? "" : "bad"}">${esc(chosen ? sel : tr(hass, "noSpool"))}</div>
@@ -1052,6 +1071,7 @@ class MoonrakerPrinterCard extends HTMLElement {
     }
     if (d.print) return this._askPrint(this._files.list[Number(d.print)]);
     if (d.dlg) return d.dlg === "print" ? this._startPrint() : this._closeDialog();
+    if (d.scan) return this._root.querySelector("moonraker-spool-dialog").scan(() => this._hass);
     if (d.maintcfg) return this._askMaint(d.maintcfg);
     if (d.power) return this._togglePower();
     if (d.step || d.lockmore || d.preset) {
@@ -1186,6 +1206,17 @@ button:disabled, span.disabled { opacity: .4; cursor: not-allowed; }
 .maint.due .bar div { background: var(--error-color, #f44336); }
 .maint.due .mval { color: var(--error-color, #f44336); font-weight: 500; }
 .dot { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 1px solid var(--divider-color); box-sizing: border-box; }
+.srow { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 0; border: 0; border-top: 1px solid var(--divider-color); background: none;
+  color: var(--primary-text-color); font: inherit; text-align: left; cursor: pointer; }
+.srow:disabled { opacity: 1; cursor: default; }
+.srow .hname, .srowh .hname { overflow-wrap: anywhere; }
+.stitle + .srow { border-top: 0; }
+.srowh { display: flex; align-items: center; gap: 10px; }
+.section.first { border-top: 0; }
+.gap { margin-top: 16px; margin-bottom: 0; }
+.pick { margin-top: 10px; }
+dialog { max-height: calc(100dvh - 32px); overflow-y: auto; }
+#list { max-height: 45vh; overflow-y: auto; }
 .hname small { margin-left: 6px; color: var(--secondary-text-color); }
 .hval { font-weight: 500; min-width: 56px; text-align: right; }
 .step { display: flex; align-items: center; gap: 4px; }
@@ -1277,10 +1308,381 @@ class MoonrakerPrinterCardEditor extends HTMLElement {
   }
 }
 
+/* ---------------- Spools by QR label ---------------- */
+
+/* Spool number from a label: Spoolman address (".../spool/show/5") or Spoolman's own code ("web+spoolman:s-5") */
+function spoolFromCode(text) {
+  const found = /\/spool\/show\/(\d+)\/?(?:[?#].*)?$/.exec(text) || /^web\+spoolman:s-(\d+)$/i.exec(text);
+  return found ? Number(found[1]) : null;
+}
+
+/* The companion app scans with its own camera view. Cards have no official access to it, so this
+   listens on the connection between the app and the frontend, only for the duration of a scan. */
+let stopScan = null;
+function scanCode(hass, onCode, onAbort) {
+  const app = hass.auth?.external;
+  if (!app?.config?.hasBarCodeScanner || typeof app.receiveMessage !== "function") return false;
+  stopScan?.();
+  const stop = () => {
+    delete app.receiveMessage;
+    stopScan = null;
+  };
+  const receive = app.receiveMessage;
+  app.receiveMessage = function (msg) {
+    receive.call(app, msg); // the frontend acknowledges the message
+    if (msg?.command === "bar_code/aborted") {
+      stop();
+      app.fireMessage({ type: "bar_code/close" });
+      onAbort(msg.payload?.reason);
+    } else if (msg?.command === "bar_code/scan_result") {
+      const id = spoolFromCode(String(msg.payload?.rawValue ?? ""));
+      if (id === null) {
+        app.fireMessage({ type: "bar_code/notify", payload: { message: tr(hass, "notSpool") } });
+        return;
+      }
+      stop();
+      app.fireMessage({ type: "bar_code/close" });
+      onCode(id);
+    }
+  };
+  stopScan = stop;
+  app.fireMessage({
+    type: "bar_code/scan",
+    payload: { title: tr(hass, "scan"), description: tr(hass, "scanHint"), alternative_option_label: tr(hass, "fromList") },
+  });
+  return true;
+}
+
+/* Spools from the Spoolman integration and from the Snapmaker U1 card */
+function allSpools(hass) {
+  const spools = new Map();
+  for (const [id, s] of Object.entries(hass.states)) {
+    if (!id.startsWith("sensor.")) continue;
+    const a = s.attributes;
+    for (const x of a.spoolman?.spools || []) {
+      if (x.id && !x.archived) {
+        spools.set(x.id, { left: num(x.remaining_weight), location: x.location, material: x.material, name: x.name, vendor: x.vendor, color: x.color, ...spools.get(x.id) });
+      }
+    }
+    if (Number.isInteger(a.id) && a.filament_id != null && a.remaining_weight !== undefined && !a.archived) {
+      spools.set(a.id, { ...spools.get(a.id), left: num(a.remaining_weight), location: a.location, material: a.filament_material,
+        name: a.filament_name, vendor: a.filament_vendor_name, color: a.filament_color_hex, own: true });
+    }
+  }
+  return new Map([...spools].sort((a, b) => a[0] - b[0]));
+}
+
+function spoolText(id, s) {
+  const name = s?.name && s?.material && s.name.toUpperCase().startsWith(s.material.toUpperCase()) ? s.name : [s?.material, s?.name].filter(Boolean).join(" ");
+  return `#${id}${name ? ` ${name}` : ""}${s?.vendor ? ` (${s.vendor})` : ""}`;
+}
+
+function spoolDot(s) {
+  const hex = /^#?([0-9a-f]{6})/i.exec(s?.color || "")?.[1];
+  return `<span class="dot" style="background:${hex ? `#${hex}` : "none"}"></span>`;
+}
+
+/* Where a spool can sit: printers of this integration and the heads of a Snapmaker U1 */
+function spoolPlaces(hass) {
+  const places = [];
+  const deviceName = (id, fallback) => {
+    const dev = hass.devices?.[hass.entities?.[id]?.device_id];
+    return dev?.name_by_user || dev?.name || fallback;
+  };
+  for (const [id, s] of Object.entries(hass.states)) {
+    const a = s.attributes;
+    if (id.startsWith("select.") && a.printer_prefix) {
+      if (["unavailable", "unknown"].includes(s.state)) continue;
+      const print = hassState(hass, `sensor.${a.printer_prefix}_current_print_state`);
+      places.push({
+        key: id, printer: id, kind: "select", name: deviceName(id, a.printer_prefix.replace(/_/g, " ")),
+        spool: Number(/^#(\d+) /.exec(s.state)?.[1]) || null, print,
+      });
+    } else if (id.startsWith("sensor.") && a.entry_id && a.spoolman?.slots && Array.isArray(a.slots)) {
+      for (const slot of a.slots) {
+        places.push({
+          key: `${id}/${slot.index}`, printer: id, kind: "u1", entry: a.entry_id, slot: slot.index + 1,
+          name: `${deviceName(id, "Snapmaker U1")}, ${tr(hass, "head")} ${slot.index + 1}`,
+          spool: a.spoolman.slots[slot.index]?.id || null, print: a.print_state,
+        });
+      }
+    }
+  }
+  return places.map((p) => ({ ...p, busy: ["printing", "paused"].includes(p.print) }));
+}
+
+/* id = null takes the spool off */
+function assignSpool(hass, place, id) {
+  if (place.kind === "u1") {
+    return hass.callService("snapmaker_u1_card", "set_spool", { slot: place.slot, spool_id: id || 0, config_entry_id: place.entry });
+  }
+  const options = hass.states[place.key]?.attributes.options || [];
+  const option = id ? options.find((o) => o.startsWith(`#${id} `)) : options[0];
+  if (!option) return Promise.reject(new Error(`#${id} ${tr(hass, "unknownSpool")}`));
+  return hass.callService("select", "select_option", { entity_id: place.key, option });
+}
+
+/* Dialog after a scan: load, unload, location, empty */
+class MoonrakerSpoolDialog extends HTMLElement {
+  connectedCallback() {
+    if (this._root) return;
+    this._root = this.attachShadow({ mode: "open" });
+    this._root.innerHTML = `<style>${STYLE}</style><dialog></dialog>`;
+    this._dlg = this._root.querySelector("dialog");
+    this._root.addEventListener("click", (e) => this._onClick(e));
+    this._root.addEventListener("submit", (e) => {
+      e.preventDefault();
+      this._saveLocation();
+    });
+    this._root.addEventListener("input", (e) => {
+      if (e.target.name === "search") this._list(e.target.value);
+    });
+  }
+
+  disconnectedCallback() {
+    if (this._scanning) stopScan?.();
+    this._scanning = false;
+  }
+
+  /* getHass instead of hass: the states change while the dialog is open */
+  scan(getHass) {
+    this._get = getHass;
+    this._dlg.close();
+    this._scanning = scanCode(getHass(), (id) => {
+      this._scanning = false;
+      this.show(getHass, id);
+    }, (reason) => {
+      this._scanning = false;
+      if (reason === "alternative_options") this._pick(false);
+    });
+    if (!this._scanning) this._pick(true);
+  }
+
+  _t(key) {
+    return tr(this._get(), key);
+  }
+
+  _open(html) {
+    this._dlg.innerHTML = html;
+    if (!this._dlg.open) this._dlg.showModal();
+  }
+
+  _buttons(...list) {
+    return `<div class="actions">${list.map(([go, label, plain]) =>
+      `<button type="button" class="act ${plain ? "plain" : ""}" data-go="${go}">${esc(label)}</button>`).join("")}</div>`;
+  }
+
+  _pick(noScanner) {
+    this._open(`<div class="dtitle">${esc(this._t("choose"))}</div>
+      ${noScanner ? `<div class="note">${esc(this._t("noScanner"))}</div>` : ""}
+      <div class="con pick"><input name="search" placeholder="${esc(this._t("search"))}" autocomplete="off"></div>
+      <div id="list"></div>${this._buttons(["close", this._t("close"), true])}`);
+    this._list("");
+  }
+
+  _list(filter) {
+    const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
+    this._root.getElementById("list").innerHTML = [...allSpools(this._get())]
+      .filter(([id, s]) => words.every((w) => spoolText(id, s).toLowerCase().includes(w)))
+      .map(([id, s]) => this._row(`spool:${id}`, spoolDot(s), spoolText(id, s), this._left(s))).join("");
+  }
+
+  _row(go, icon, text, value = "") {
+    return `<button type="button" class="srow" data-go="${esc(go)}">${icon}<span class="hname">${esc(text)}</span>
+      <span class="mval">${esc(value)}</span></button>`;
+  }
+
+  _left(s) {
+    return s?.left == null ? "" : `${fmt(this._get(), s.left)} g`;
+  }
+
+  show(getHass, id) {
+    this._get = getHass;
+    this._id = id;
+    const hass = getHass();
+    const spools = allSpools(hass);
+    const spool = spools.get(id);
+    const again = ["scan", this._t("scanNext"), true];
+    const close = ["close", this._t("close"), true];
+    if (!spool) {
+      this._open(`<div class="dtitle">#${id}</div><div class="note">#${id} ${esc(this._t("unknownSpool"))}</div>${this._buttons(again, close)}`);
+      return;
+    }
+    const places = spoolPlaces(hass);
+    const here = places.filter((p) => p.spool === id);
+    const free = places.filter((p) => p.spool !== id);
+    const patch = spool.own && hass.services?.spoolman?.patch_spool;
+    const known = [...new Set([...spools.values()].map((s) => s.location).filter(Boolean))].sort();
+    this._open(`<div class="dtitle srowh">${spoolDot(spool)}<span class="hname">${esc(spoolText(id, spool))}</span></div>
+      <div class="fsub">${[spool.left == null ? "" : `${this._t("remaining")} ${this._left(spool)}`, here.length ? `${this._t("isOn")} ${here.map((p) => p.name).join(" + ")}` : ""].filter(Boolean).map(esc).join(" · ")}</div>
+      ${free.length ? `<div class="stitle gap">${esc(this._t("putOn"))}</div>` : ""}
+      ${free.map((p) => this._row(`load:${p.key}`, '<ha-icon icon="mdi:printer-3d-nozzle"></ha-icon>', p.name, p.spool ? `#${p.spool}` : this._t("empty"))).join("")}
+      ${here.length ? this._buttons(["unload", this._t("takeOff")]) : ""}
+      ${patch ? `<form><div class="stitle gap">${esc(this._t("location"))}</div><div class="con"><input name="location" maxlength="64" list="known" autocomplete="off" value="${esc(spool.location || "")}">
+        <datalist id="known">${known.map((l) => `<option value="${esc(l)}"></option>`).join("")}</datalist><button class="act plain">${esc(this._t("save"))}</button></div></form>
+        ${this._buttons(["empty", this._t("spoolEmpty"), true])}` : ""}
+      ${this._buttons(again, close)}`);
+  }
+
+  _ask(title, notes, run) {
+    this._job = run;
+    this._open(`<div class="dtitle">${esc(title)}</div>
+      ${notes.map((n) => `<div class="dwarn"><ha-icon icon="mdi:alert"></ha-icon><span>${esc(n)}</span></div>`).join("")}
+      ${this._buttons([`spool:${this._id}`, this._t("back"), true], ["run", this._t("ok")])}`);
+  }
+
+  _refuse(title, note) {
+    this._open(`<div class="dtitle">${esc(title)}</div><div class="dwarn"><ha-icon icon="mdi:alert"></ha-icon><span>${esc(note)}</span></div>
+      ${this._buttons([`spool:${this._id}`, this._t("back"), true])}`);
+  }
+
+  async _run(job) {
+    if (this._working) return; // no second tap while the first one is under way
+    this._working = true;
+    let text;
+    let ok = true;
+    try {
+      text = await job(this._get());
+    } catch (err) {
+      ok = false;
+      text = `${this._t("failed")}: ${err?.message || err}`;
+    }
+    this._working = false;
+    this._open(`<div class="dtitle srowh"><ha-icon icon="mdi:${ok ? "check-circle" : "alert"}"></ha-icon><span class="hname">${esc(text)}</span></div>
+      ${this._buttons(["scan", this._t("scanNext"), true], ["close", this._t("close")])}`);
+  }
+
+  _label() {
+    return spoolText(this._id, allSpools(this._get()).get(this._id));
+  }
+
+  _load(key) {
+    const hass = this._get();
+    const id = this._id;
+    const label = this._label();
+    const places = spoolPlaces(hass);
+    const place = places.find((p) => p.key === key);
+    if (!place) return;
+    const title = `${label} → ${place.name}`;
+    // Heads of the same U1: the U1 integration takes the spool off the other head itself
+    const others = places.filter((p) => p.spool === id && p.key !== key);
+    const elsewhere = others.filter((p) => p.printer !== place.printer);
+    if (elsewhere.some((p) => p.busy)) return this._refuse(title, this._t("inPrint"));
+    const notes = [];
+    if (place.spool) notes.push(`${spoolText(place.spool, allSpools(hass).get(place.spool))} ${this._t("askSwap")}`);
+    if (others.length) notes.push(`${label} ${this._t("askMove")} ${others.map((p) => p.name).join(" + ")}`);
+    if (place.busy) notes.push(this._t(place.kind === "u1" && place.spool ? "splitMove" : place.print === "paused" ? "pauseMove" : "printMove"));
+    const run = async (now) => {
+      await assignSpool(now, place, id);
+      for (const p of elsewhere) await assignSpool(now, p, null);
+      return `${label} ${this._t("doneOn")} ${place.name}`;
+    };
+    return notes.length ? this._ask(title, notes, run) : this._run(run);
+  }
+
+  _unload(archive) {
+    const label = this._label();
+    const id = this._id;
+    const here = spoolPlaces(this._get()).filter((p) => p.spool === id);
+    const title = `${label}: ${this._t(archive ? "spoolEmpty" : "takeOff")}`;
+    if (archive && here.some((p) => p.busy)) return this._refuse(title, this._t("inPrint"));
+    const run = async (now) => {
+      for (const p of here) await assignSpool(now, p, null);
+      if (archive) await now.callService("spoolman", "patch_spool", { id, archived: true });
+      return `${label} ${this._t(archive ? "doneEmpty" : "doneOff")}`;
+    };
+    const notes = archive ? [this._t("askEmpty")] : here.some((p) => p.busy && p.kind === "select") ? [this._t("printOff")] : [];
+    return notes.length ? this._ask(title, notes, run) : this._run(run);
+  }
+
+  _saveLocation() {
+    const id = this._id;
+    const location = this._root.querySelector("input[name=location]").value.trim();
+    this._run(async (hass) => {
+      await hass.callService("spoolman", "patch_spool", { id, location });
+      return `${this._t("doneLoc")} ${location || "–"}`;
+    });
+  }
+
+  _onClick(ev) {
+    const go = ev.composedPath().find((n) => n.dataset?.go)?.dataset.go;
+    if (!go) return;
+    const [what, ...rest] = go.split(":");
+    if (what === "close") this._dlg.close();
+    else if (what === "scan") this.scan(this._get);
+    else if (what === "spool") this.show(this._get, Number(rest[0]));
+    else if (what === "load") this._load(rest.join(":"));
+    else if (what === "unload") this._unload(false);
+    else if (what === "empty") this._unload(true);
+    else if (what === "run") this._run(this._job);
+  }
+}
+
+/* Small card for any dashboard, for example next to the Snapmaker U1 card */
+class MoonrakerSpoolScanCard extends HTMLElement {
+  static getStubConfig() {
+    return {};
+  }
+
+  setConfig(config) {
+    this._config = config || {};
+    this._sig = null;
+    if (this._hass) this._render();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    this._render();
+  }
+
+  connectedCallback() {
+    if (this._root) return;
+    this._root = this.attachShadow({ mode: "open" });
+    this._root.innerHTML = `<style>${STYLE}</style><ha-card><div class="section first"></div></ha-card><moonraker-spool-dialog></moonraker-spool-dialog>`;
+    this._root.querySelector("ha-card").addEventListener("click", (e) => {
+      const d = e.target.closest?.("[data-scan], [data-open]")?.dataset;
+      const dialog = this._root.querySelector("moonraker-spool-dialog");
+      if (d?.scan) dialog.scan(() => this._hass);
+      else if (d?.open) dialog.show(() => this._hass, Number(d.open));
+    });
+    if (this._hass) this._render();
+  }
+
+  getCardSize() {
+    return 3;
+  }
+
+  getGridOptions() {
+    return { columns: 12, min_columns: 6 };
+  }
+
+  _render() {
+    if (!this._root || !this._config) return;
+    const hass = this._hass;
+    const spools = allSpools(hass);
+    const places = spoolPlaces(hass);
+    const html = `<div class="stitle">${esc(this._config.title || tr(hass, "places"))}</div>
+      ${places.map((p) => {
+        const s = spools.get(p.spool);
+        const left = s?.left == null ? "" : `${fmt(hass, s.left)} g`;
+        return `<button class="srow" ${p.spool ? `data-open="${p.spool}"` : "disabled"}>${spoolDot(s)}<span class="hname">${esc(p.name)}<br>
+          <span class="fsub">${esc(p.spool ? spoolText(p.spool, s) : tr(hass, "empty"))}</span></span><span class="mval">${esc(left)}</span></button>`;
+      }).join("") || `<div class="note">${esc(tr(hass, "noPlaces"))}</div>`}
+      <div class="actions"><button class="act" data-scan="1"><ha-icon icon="mdi:qrcode-scan"></ha-icon>${esc(tr(hass, "scan"))}</button></div>`;
+    if (html === this._sig) return;
+    this._sig = html;
+    this._root.querySelector(".section").innerHTML = html;
+  }
+}
+
 /* A copy from before 0.5.0 may still be registered as a dashboard resource */
 if (!customElements.get("moonraker-printer-card")) {
   customElements.define("moonraker-printer-card", MoonrakerPrinterCard);
   customElements.define("moonraker-printer-card-editor", MoonrakerPrinterCardEditor);
+}
+if (!customElements.get("moonraker-spool-dialog")) {
+  customElements.define("moonraker-spool-dialog", MoonrakerSpoolDialog);
+  customElements.define("moonraker-spool-scan-card", MoonrakerSpoolScanCard);
 }
 
 window.customCards = window.customCards || [];
@@ -1288,6 +1690,12 @@ window.customCards.push({
   type: "moonraker-printer-card",
   name: "Moonraker Printer Card",
   description: "Klipper printer via the Moonraker integration: camera, job, temperatures, controls.",
+  preview: false,
+  documentationURL: "https://github.com/bggsolar/ha-moonraker-printer-card",
+}, {
+  type: "moonraker-spool-scan-card",
+  name: "Spool Scan Card",
+  description: "Scan Spoolman labels to load and unload spools (Moonraker printers and Snapmaker U1).",
   preview: false,
   documentationURL: "https://github.com/bggsolar/ha-moonraker-printer-card",
 });

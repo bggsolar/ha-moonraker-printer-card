@@ -166,6 +166,10 @@ type: custom:moonraker-spool-label-card
 title: Spulenetiketten   # optional
 ```
 
+**Verbindung.** Drucker wie der P15 beherrschen klassisches Bluetooth und Bluetooth Low Energy unter derselben Adresse.
+Bei einem Bluetooth-Adapter direkt an Home Assistant wählt die Integration vor jedem Druck Low Energy, sonst scheitert die
+Verbindung oft mit `BREDR.ProfileUnavailable`. Bei Streifen im Druck oder Abbrüchen hilft meist ein kürzerer Abstand.
+
 **Layout aus Spoolman (wahlweise).** Voreingestellt ist das eingebaute Etikett. Hast du im Label-Designer von Spoolman
 eigene Etiketten für Spulen entworfen, erscheint in der Karte das Feld *Layout* mit allen Entwürfen und ihrer Größe.
 Die Auswahl gilt für alle Druckknöpfe und steht auch als Entität *Etikettenlayout* am Etikettendrucker bereit. Bearbeitet

@@ -166,6 +166,10 @@ type: custom:moonraker-spool-label-card
 title: Spool labels   # optional
 ```
 
+**Connection.** Printers such as the P15 offer classic Bluetooth and Bluetooth Low Energy under the same address. With a
+Bluetooth adapter directly on Home Assistant, the integration chooses Low Energy before every print; otherwise connecting
+often fails with `BREDR.ProfileUnavailable`. If prints have stripes or break off, a shorter distance usually helps.
+
 **Layout from Spoolman (optional).** The built-in label is the default. If you have designed spool labels in the label
 designer of Spoolman, the card shows a *Layout* field with all designs and their size. The choice applies to all print
 buttons and is also available as the entity *Label layout* on the label printer. Editing is done in Spoolman only; every

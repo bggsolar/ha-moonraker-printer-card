@@ -12,6 +12,17 @@ In the visual editor you only pick the printer device, the card finds all entiti
 
 Made for an Elegoo Neptune 4 Pro, but it works with every printer the Moonraker integration creates.
 
+## Thanks
+
+Many features are modelled on the [Snapmaker U1 Card](https://github.com/Ironoxx/ha-snapmaker-u1-card) by
+[Ironoxx](https://github.com/Ironoxx), for example the tabs, the lock while printing and the maintenance planner.
+Thank you! If you have a Snapmaker U1, that is the card to use, and both cards work together on the spools.
+
+Thanks also to the projects this card builds on: the
+[Moonraker integration](https://github.com/marcolivierarsenault/moonraker-home-assistant),
+[Spoolman](https://github.com/Donkie/Spoolman) and the
+[Spoolman integration](https://github.com/Disane87/spoolman-homeassistant).
+
 ## Features
 
 - Status, light switch (`output_pin …light…`) and filament sensor in the header
@@ -166,17 +177,6 @@ In OrcaSlicer under *Printer settings → Machine G-code*:
 - Layer change G-code: `SET_PRINT_STATS_INFO CURRENT_LAYER={layer_num + 1}`
 
 Without these the card shows the current Z height.
-
-## Thanks
-
-Many features are modelled on the [Snapmaker U1 Card](https://github.com/Ironoxx/ha-snapmaker-u1-card) by
-[Ironoxx](https://github.com/Ironoxx), for example the tabs, the lock while printing and the maintenance planner.
-Thank you! If you have a Snapmaker U1, that is the card to use, and both cards work together on the spools.
-
-Thanks also to the projects this card builds on: the
-[Moonraker integration](https://github.com/marcolivierarsenault/moonraker-home-assistant),
-[Spoolman](https://github.com/Donkie/Spoolman) and the
-[Spoolman integration](https://github.com/Disane87/spoolman-homeassistant).
 
 ## Releases
 

@@ -95,7 +95,8 @@ sections:
 
 ## Eigenes Skript für den Etikettendruck
 
-Nur nötig für andere Drucker oder ein eigenes Layout. Beispiel für einen MarkLife P15 mit der Integration [hass-marklife](https://github.com/eigger/hass-marklife) und Etiketten
+Nur nötig für andere Drucker. Ein eigenes Layout geht einfacher über den Label-Designer von Spoolman, siehe
+[README](../README.md#spulenetiketten-drucken). Beispiel für einen MarkLife P15 mit der Integration [hass-marklife](https://github.com/eigger/hass-marklife) und Etiketten
 mit 50 × 15 mm. Adresse und Geräte-ID anpassen. Andere Drucker gehen genauso, solange das Skript `spool_id` annimmt.
 
 ```yaml

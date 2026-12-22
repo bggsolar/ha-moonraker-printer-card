@@ -166,7 +166,17 @@ type: custom:moonraker-spool-label-card
 title: Spulenetiketten   # optional
 ```
 
-Für andere Drucker oder ein eigenes Layout lässt sich auf derselben Seite ein eigenes Skript wählen. Es bekommt die
+**Layout aus Spoolman (wahlweise).** Voreingestellt ist das eingebaute Etikett. Hast du im Label-Designer von Spoolman
+eigene Etiketten für Spulen entworfen, erscheint in der Karte das Feld *Layout* mit allen Entwürfen und ihrer Größe.
+Die Auswahl gilt für alle Druckknöpfe und steht auch als Entität *Etikettenlayout* am Etikettendrucker bereit. Bearbeitet
+wird nur in Spoolman; jeder Druck liest den gespeicherten Entwurf neu. Neue Entwürfe erscheinen nach höchstens einer Minute.
+
+- Die Größe im Entwurf muss zu den eingelegten Etiketten passen (P15: höchstens 15 mm Höhe).
+- Zu langer Text wird verkleinert statt abgeschnitten, mehrzeilig wird er nur, wenn der Entwurf darunter Platz lässt.
+- Der QR-Code bekommt gleich große Punkte und dafür bei Bedarf weniger Fehlerkorrektur, das Logo in der Mitte entfällt.
+- Ein Datum erscheint mit Jahr. Farben werden schwarz oder weiß.
+
+Für andere Drucker lässt sich auf derselben Seite ein eigenes Skript wählen. Es bekommt die
 Spulennummer als `spool_id` (gleichbedeutend: `spule`) und hat Vorrang. Ein Beispiel steht in
 [docs/examples.md](docs/examples.md#eigenes-skript-für-den-etikettendruck). Bricht das Skript mit `stop` ab, gilt das
 Etikett trotzdem als gedruckt, nur Fehler einer Aktion werden gemeldet.

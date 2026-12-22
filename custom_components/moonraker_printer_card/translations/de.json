@@ -60,9 +60,9 @@
           "label_script": "Eigenes Skript statt des eingebauten Etiketts"
         },
         "data_description": {
-          "label_printer": "Drucker der Marklife-Integration, zum Beispiel ein P15. Etiketten 50 × 15 mm.",
+          "label_printer": "Drucker der Marklife-Integration, zum Beispiel ein P15. Ab Werk Etiketten 50 × 15 mm, andere Layouts aus Spoolman wählst du in der Karte.",
           "label_url": "So, wie dein Handy Spoolman erreicht.",
-          "label_script": "Nur für andere Drucker oder ein eigenes Layout. Das Skript erhält die Spulennummer als spool_id und hat Vorrang vor dem Etikettendrucker."
+          "label_script": "Nur für andere Drucker. Das Skript erhält die Spulennummer als spool_id und hat Vorrang vor dem Etikettendrucker."
         }
       },
       "maintenance": {
@@ -107,6 +107,12 @@
     "select": {
       "spool": {
         "name": "Spule"
+      },
+      "label_layout": {
+        "name": "Etikettenlayout",
+        "state": {
+          "built_in": "Eingebaut (50 × 15 mm)"
+        }
       }
     },
     "sensor": {
@@ -139,6 +145,18 @@
     },
     "label_url_too_long": {
       "message": "Die Adresse von Spoolman ist zu lang für den QR-Code auf dem Etikett."
+    },
+    "spoolman_unreachable": {
+      "message": "Spoolman antwortet nicht: {error}"
+    },
+    "label_layout_gone": {
+      "message": "Das gewählte Etikettenlayout gibt es in Spoolman nicht mehr. Bitte ein anderes auswählen."
+    },
+    "label_layout_broken": {
+      "message": "Das Etikettenlayout „{layout}“ aus Spoolman lässt sich nicht lesen."
+    },
+    "label_qr_too_small": {
+      "message": "Der QR-Code im gewählten Layout ist zu klein, um lesbar gedruckt zu werden. Bitte im Label-Designer von Spoolman vergrößern."
     }
   },
   "issues": {

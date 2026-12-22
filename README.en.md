@@ -166,7 +166,17 @@ type: custom:moonraker-spool-label-card
 title: Spool labels   # optional
 ```
 
-For other printers or a layout of your own, choose a script on the same page. It receives the spool number as `spool_id`
+**Layout from Spoolman (optional).** The built-in label is the default. If you have designed spool labels in the label
+designer of Spoolman, the card shows a *Layout* field with all designs and their size. The choice applies to all print
+buttons and is also available as the entity *Label layout* on the label printer. Editing is done in Spoolman only; every
+print reads the saved design again. New designs appear within a minute.
+
+- The size of the design has to match the labels in the printer (P15: 15 mm high at most).
+- Text that is too long shrinks instead of being cut; it only wraps if the design leaves room below.
+- The QR code gets dots of equal size, if necessary with less error correction, and the logo in its centre is left out.
+- Dates include the year. Colours become black or white.
+
+For other printers, choose a script on the same page. It receives the spool number as `spool_id`
 (or `spule`, which is the same) and takes precedence. There is an example in
 [docs/examples.en.md](docs/examples.en.md#your-own-script-for-printing-labels). If the script ends with `stop`, the label
 still counts as printed; only errors of an action are reported.

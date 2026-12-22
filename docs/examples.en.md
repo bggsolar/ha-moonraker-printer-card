@@ -95,7 +95,8 @@ sections:
 
 ## Your own script for printing labels
 
-Only needed for other printers or a layout of your own. Example for a MarkLife P15 with the [hass-marklife](https://github.com/eigger/hass-marklife) integration and labels of
+Only needed for other printers. A layout of your own is easier with the label designer of Spoolman, see the
+[README](../README.en.md#printing-spool-labels). Example for a MarkLife P15 with the [hass-marklife](https://github.com/eigger/hass-marklife) integration and labels of
 50 × 15 mm. Adjust address and device ID. Other printers work the same way as long as the script accepts `spool_id`.
 
 ```yaml

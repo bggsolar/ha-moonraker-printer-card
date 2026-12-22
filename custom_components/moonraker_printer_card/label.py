@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Context, HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN
+from .const import CONF_LABEL_PRINTER, CONF_LABEL_SCRIPT, DOMAIN
+from .layout import async_layout, error
 
 MARKLIFE = "marklife"
 SPOOLMAN = "spoolman"
@@ -21,6 +22,18 @@ FONT = "ppb.ttf"
 
 # Bytes that fit into a QR code with low error correction, and its modules per side
 QR_SIZES = ((17, 21), (32, 25), (53, 29), (78, 33), (106, 37))
+
+
+def label_entry(hass: HomeAssistant) -> ConfigEntry | None:
+    """The entry that prints labels: one is enough, however many printers there are."""
+    return next(
+        (
+            entry
+            for entry in hass.config_entries.async_entries(DOMAIN, include_disabled=False)
+            if entry.options.get(CONF_LABEL_PRINTER) or entry.options.get(CONF_LABEL_SCRIPT)
+        ),
+        None,
+    )
 
 
 def spoolman_url(hass: HomeAssistant) -> str | None:
@@ -56,7 +69,7 @@ def label(spool_id: int, spool: dict[str, Any], url: str) -> list[dict[str, Any]
     link = f"{url}/spool/show/{spool_id}"
     modules = next((size for limit, size in QR_SIZES if len(link.encode()) <= limit), None)
     if modules is None:
-        raise HomeAssistantError(translation_domain=DOMAIN, translation_key="label_url_too_long")
+        raise error("label_url_too_long")
     side = 3 * modules
     lines = (
         (14, 36, f"#{spool_id} {spool.get('filament_material') or ''}"),
@@ -75,32 +88,31 @@ def label(spool_id: int, spool: dict[str, Any], url: str) -> list[dict[str, Any]
 
 
 async def async_print(
-    hass: HomeAssistant, device_id: str, spool_id: int, url: str | None, context: Context | None
+    hass: HomeAssistant,
+    device_id: str,
+    spool_id: int,
+    url: str | None,
+    design_id: str | None,
+    context: Context | None,
 ) -> None:
     """Print the label of a spool; raises if anything is missing or the printer reports an error."""
     if not hass.services.has_service(MARKLIFE, "print"):
-        raise HomeAssistantError(translation_domain=DOMAIN, translation_key="no_marklife")
-    spool = spool_attributes(hass, spool_id)
-    if spool is None:
-        raise HomeAssistantError(
-            translation_domain=DOMAIN, translation_key="unknown_spool", translation_placeholders={"spool": str(spool_id)}
-        )
-    url = (url or spoolman_url(hass) or "").rstrip("/")
-    if not url:
-        raise HomeAssistantError(translation_domain=DOMAIN, translation_key="no_spoolman_url")
+        raise error("no_marklife")
+    server = spoolman_url(hass)
+    link_url = (url or server or "").rstrip("/")
+    if not link_url:
+        raise error("no_spoolman_url")
+    if design_id:
+        drawing = await async_layout(hass, server or link_url, design_id, spool_id, link_url)
+    else:
+        spool = spool_attributes(hass, spool_id)
+        if spool is None:
+            raise error("unknown_spool", spool=spool_id)
+        drawing = {"payload": label(spool_id, spool, link_url), "width": WIDTH, "height": HEIGHT, "rotate": 90}
     await hass.services.async_call(
         MARKLIFE,
         "print",
-        {
-            "device_id": [device_id],
-            "payload": label(spool_id, spool, url),
-            "width": WIDTH,
-            "height": HEIGHT,
-            "rotate": 90,
-            "paper_type": "gap",
-            "density": 3,
-            "preview": False,
-        },
+        {**drawing, "device_id": [device_id], "paper_type": "gap", "density": 3, "preview": False},
         blocking=True,
         context=context,
     )

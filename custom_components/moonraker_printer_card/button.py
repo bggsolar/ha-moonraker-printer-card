@@ -15,19 +15,8 @@ from homeassistant.util import dt as dt_util
 
 from . import PrinterEntry
 from .const import CONF_LABEL_PRINTER, CONF_LABEL_SCRIPT, CONF_LABEL_URL, DOMAIN
-from .label import SPOOLMAN, async_print
-
-
-def label_entry(hass: HomeAssistant) -> PrinterEntry | None:
-    """The entry that provides the buttons: one is enough, however many printers there are."""
-    return next(
-        (
-            entry
-            for entry in hass.config_entries.async_entries(DOMAIN, include_disabled=False)
-            if entry.options.get(CONF_LABEL_PRINTER) or entry.options.get(CONF_LABEL_SCRIPT)
-        ),
-        None,
-    )
+from .label import SPOOLMAN, async_print, label_entry
+from .printer import Printer
 
 
 def spool_of(device: dr.DeviceEntry) -> int | None:
@@ -61,7 +50,7 @@ async def async_setup_entry(
     def add(device: dr.DeviceEntry | None) -> None:
         if device and device.id not in known and (spool := spool_of(device)) is not None:
             known.add(device.id)
-            async_add_entities([LabelButton(device, spool, entry.options)])
+            async_add_entities([LabelButton(device, spool, entry.runtime_data, entry.options)])
 
     @callback
     def changed(event: Event[dr.EventDeviceRegistryUpdatedData]) -> None:
@@ -89,12 +78,15 @@ class LabelButton(ButtonEntity):
     _attr_translation_key = "label"
     _attr_icon = "mdi:printer-pos"
 
-    def __init__(self, device: dr.DeviceEntry, spool: int, options: Mapping[str, Any]) -> None:
+    def __init__(
+        self, device: dr.DeviceEntry, spool: int, printer: Printer, options: Mapping[str, Any]
+    ) -> None:
         """Attach the button to the device of the spool."""
         self.device_entry = device
         self._attr_unique_id = f"label_{device.id}"
         self._attr_translation_placeholders = {"spool": str(spool)}
         self._spool = spool
+        self._printer = printer
         self._options = options
         self._printed: str | None = None
 
@@ -118,6 +110,7 @@ class LabelButton(ButtonEntity):
                 self._options[CONF_LABEL_PRINTER],
                 self._spool,
                 self._options.get(CONF_LABEL_URL),
+                self._printer.label_design,
                 self._context,
             )
         # The state says when the button was pressed, this one that it went well

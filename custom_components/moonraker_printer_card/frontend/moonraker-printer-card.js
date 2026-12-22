@@ -51,7 +51,7 @@ const T = {
     inPrint: "Diese Spule wird gerade gedruckt. Das geht erst nach dem Druck.", printMove: "Es läuft ein Druck. Er wird am Ende komplett auf die neue Spule gebucht.",
     pauseMove: "Der Druck ist pausiert. Der bisherige Verbrauch wird auf die alte Spule gebucht.", splitMove: "Es läuft ein Druck. Der Verbrauch wird ab jetzt auf die neue Spule gebucht.",
     printOff: "Es läuft ein Druck. Ohne Spule wird er nicht gebucht.", ok: "Bestätigen", back: "Zurück",
-    doneOn: "ist eingebucht auf", doneOff: "ist ausgebucht.", doneLoc: "Lagerort gespeichert:", doneEmpty: "ist archiviert.", labels: "Spulenetiketten", newest: "Neueste", pickAll: "Alle", pickNone: "Keine", pickOpen: "Ohne Etikett", labelIs: "Etikett gedruckt am",
+    doneOn: "ist eingebucht auf", doneOff: "ist ausgebucht.", doneLoc: "Lagerort gespeichert:", doneEmpty: "ist archiviert.", labels: "Spulenetiketten", newest: "Neueste", pickAll: "Alle", pickNone: "Keine", pickOpen: "Ohne Etikett", labelIs: "Etikett gedruckt am", layout: "Layout", builtIn: "Eingebaut (50 × 15 mm)", layoutGone: "In Spoolman gelöscht, bitte wählen",
     printOne: "1 Etikett drucken", printMany: "{n} Etiketten drucken", pickSome: "Spulen auswählen", askMany: "{n} Etiketten drucken? Bitte prüfen, ob die Rolle reicht.",
     labelOf: "Etikett {i} von {n}", stopAfter: "Nach diesem anhalten", stopping: "Hält nach diesem Etikett an …", doneMany: "Gedruckt: {n}", restPicked: "Nicht gedruckte bleiben ausgewählt.",
     noLabels: "Der Etikettendruck ist noch nicht eingerichtet: Einstellungen → Geräte & Dienste → Moonraker Printer Card → Konfigurieren → Etikettendruck.", noMatch: "Keine Spule gefunden.",
@@ -99,7 +99,7 @@ const T = {
     inPrint: "This spool is being printed. Possible once the print has ended.", printMove: "A print is running. At the end all of it is booked on the new spool.",
     pauseMove: "The print is paused. The usage so far is booked on the old spool.", splitMove: "A print is running. From now on the usage is booked on the new spool.",
     printOff: "A print is running. Without a spool it is not booked.", ok: "Confirm", back: "Back",
-    doneOn: "is loaded on", doneOff: "is unloaded.", doneLoc: "Location saved:", doneEmpty: "is archived.", labels: "Spool labels", newest: "Newest", pickAll: "All", pickNone: "None", pickOpen: "Without label", labelIs: "Label printed on",
+    doneOn: "is loaded on", doneOff: "is unloaded.", doneLoc: "Location saved:", doneEmpty: "is archived.", labels: "Spool labels", newest: "Newest", pickAll: "All", pickNone: "None", pickOpen: "Without label", labelIs: "Label printed on", layout: "Layout", builtIn: "Built-in (50 × 15 mm)", layoutGone: "Deleted in Spoolman, please select",
     printOne: "Print 1 label", printMany: "Print {n} labels", pickSome: "Select spools", askMany: "Print {n} labels? Please check that the roll is long enough.",
     labelOf: "Label {i} of {n}", stopAfter: "Stop after this one", stopping: "Stopping after this label …", doneMany: "Printed: {n}", restPicked: "The others stay selected.",
     noLabels: "Label printing is not set up yet: Settings → Devices & services → Moonraker Printer Card → Configure → Label printing.", noMatch: "No spool found.",
@@ -1255,6 +1255,9 @@ button:disabled, span.disabled { opacity: .4; cursor: not-allowed; }
 .hint { margin-top: 6px; }
 .chip.sel { color: var(--primary-color); border-color: currentColor; }
 .tools { margin: 0 0 8px; }
+.lay { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: var(--secondary-text-color); }
+.lay select { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--divider-color); font: inherit; font-size: 16px;
+  background: var(--secondary-background-color); color: var(--primary-text-color); }
 .tick { color: var(--primary-color); }
 .srow .mval ha-icon { --mdc-icon-size: 16px; }
 dialog:focus { outline: none; }
@@ -1799,6 +1802,9 @@ class MoonrakerSpoolLabelCard extends HTMLElement {
         this._render();
       }
     });
+    this._root.addEventListener("change", (e) => {
+      if (e.target.name === "layout") this._setLayout(e.target.value);
+    });
     this._root.addEventListener("click", (e) => {
       const act = e.target.closest?.("[data-act]")?.dataset.act;
       if (act) this._act(act);
@@ -1816,6 +1822,31 @@ class MoonrakerSpoolLabelCard extends HTMLElement {
 
   _t(key, values = {}) {
     return tr(this._hass, key).replace(/\{(\w+)\}/g, (_, name) => values[name]);
+  }
+
+  /* Built-in label or a design from Spoolman; only there if the integration prints itself */
+  _layout() {
+    const id = Object.keys(this._hass.states).find((e) => e.startsWith("select.") && this._hass.states[e].attributes.label_layout !== undefined);
+    const s = this._hass.states[id];
+    return s && s.state !== "unavailable" ? { id, state: s.state, options: s.attributes.options || [] } : null;
+  }
+
+  async _setLayout(option) {
+    try {
+      await this._hass.callService("select", "select_option", { entity_id: this._layout().id, option });
+    } catch (err) {
+      this._result = { error: `${this._t("failed")}: ${err?.message || err}` };
+      this._html.layout = null;
+      this._render();
+    }
+  }
+
+  _layoutField() {
+    const l = this._layout();
+    if (!l || l.options.length < 2) return "";
+    const gone = l.options.includes(l.state) ? "" : `<option value="" selected disabled>${esc(this._t("layoutGone"))}</option>`;
+    return `<label class="lay">${esc(this._t("layout"))}<select name="layout" ${this._run ? "disabled" : ""}>${gone}${l.options.map((o) =>
+      `<option value="${esc(o)}" ${o === l.state ? "selected" : ""}>${esc(o === "built_in" ? this._t("builtIn") : o)}</option>`).join("")}</select></label>`;
   }
 
   /* Spools that have a label button, with the date of their label */
@@ -1907,11 +1938,12 @@ class MoonrakerSpoolLabelCard extends HTMLElement {
     const shown = this._shown(spools);
     const chip = (act, text, on) => `<button class="chip ${on ? "sel" : ""}" data-act="${act}">${esc(text)}</button>`;
     // The search field must survive every update, so nothing in this part changes with the state
-    this._put("top", `${title}<div class="con"><input name="search" placeholder="${esc(this._t("search"))}" aria-label="${esc(this._t("search"))}" autocomplete="off"><div id="sort" class="chips"></div></div><div id="tools"></div>`);
+    this._put("top", `${title}<div class="con"><input name="search" placeholder="${esc(this._t("search"))}" aria-label="${esc(this._t("search"))}" autocomplete="off"><div id="sort" class="chips"></div></div><div id="tools"></div><div id="layout"></div>`);
     this._put("sort", chip("sort:newest", this._t("newest"), !this._byNumber) + chip("sort:number", "#", this._byNumber));
     this._put("tools", `<div class="presets tools">${chip("all", this._t("pickAll"))}
       ${chip("open", `${this._t("pickOpen")} (${shown.filter(([, s]) => !s.printed).length})`)}
       ${chip("none", this._t("pickNone"))}</div>`);
+    this._put("layout", this._layoutField());
     this._put("list", shown.map(([id, s]) => {
       const date = s.printed ? new Date(s.printed).toLocaleDateString(lang, { day: "2-digit", month: "2-digit" }) : "";
       const on = this._picked.has(id);
@@ -1937,7 +1969,7 @@ class MoonrakerSpoolLabelCard extends HTMLElement {
     }
     const r = this._result;
     const note = r ? `${r.error ? `<div class="dwarn"><ha-icon icon="mdi:alert"></ha-icon><span>${esc(r.error)}</span></div>` : ""}
-      <div class="note gap">${esc(this._t("doneMany", { n: r.done }))}${r.rest ? `. ${esc(this._t("restPicked"))}` : ""}</div>` : "";
+      ${r.done === undefined ? "" : `<div class="note gap">${esc(this._t("doneMany", { n: r.done }))}${r.rest ? `. ${esc(this._t("restPicked"))}` : ""}</div>`}` : "";
     const text = n === 0 ? this._t("pickSome") : n === 1 ? this._t("printOne") : this._t("printMany", { n });
     return `${note}<div class="actions"><button class="act" data-act="print" ${n ? "" : "disabled"}><ha-icon icon="mdi:printer-pos"></ha-icon>${esc(text)}</button></div>`;
   }

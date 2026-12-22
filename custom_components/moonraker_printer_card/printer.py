@@ -111,6 +111,7 @@ class Printer:
         self.device: dr.DeviceEntry
         self.prefix = ""
         self.name = ""
+        self.label_design: str | None = None  # id of a design in Spoolman, None = built-in label
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, storage_key(entry.entry_id))
         self._data: dict[str, Any] = {
             "spool": 0,  # number of the loaded spool, 0 = none

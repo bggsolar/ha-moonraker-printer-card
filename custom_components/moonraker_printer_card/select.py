@@ -39,4 +39,4 @@ class SpoolSelect(PrinterEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         """Change the loaded spool."""
-        self.printer.select_spool(option)
+        await self.printer.async_select_spool(option)

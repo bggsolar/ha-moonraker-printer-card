@@ -6,7 +6,7 @@
  * MIT License
  */
 
-const CARD_VERSION = "0.6.1";
+const CARD_VERSION = "0.7.0";
 
 const T = {
   de: {
@@ -1580,8 +1580,8 @@ class MoonrakerSpoolDialog extends HTMLElement {
     if (others.length) notes.push(`${label} ${this._t("askMove")} ${others.map((p) => p.name).join(" + ")}`);
     if (place.busy) notes.push(this._t(place.kind === "u1" && place.spool ? "splitMove" : place.print === "paused" ? "pauseMove" : "printMove"));
     const run = async (now) => {
-      await assignSpool(now, place, id);
       for (const p of elsewhere) await assignSpool(now, p, null);
+      await assignSpool(now, place, id);
       return `${label} ${this._t("doneOn")} ${place.name}`;
     };
     return notes.length ? this._ask(title, notes, run) : this._run(run);

@@ -101,6 +101,9 @@
     },
     "printer_missing": {
       "message": "The printer entities of the Moonraker integration are missing."
+    },
+    "spool_in_use": {
+      "message": "Spool #{spool} is being printed on {place}. Possible once the print has ended."
     }
   },
   "issues": {

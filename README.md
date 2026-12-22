@@ -61,6 +61,8 @@ Solange die alten Pakete aktiv sind, übernimmt die Integration nur deren Werte 
 Wartungsstände, Intervalle) und bucht selbst nichts. Unter *Einstellungen* erscheint dazu ein Reparaturhinweis.
 `spool_entity` und `maintenance_entity` in der Karte werden nicht mehr gebraucht und ignoriert.
 
+Fertige Beispiele mit Lovelace-Code stehen in [docs/examples.md](docs/examples.md).
+
 ## Konfiguration
 
 Karte hinzufügen → *Moonraker Printer Card* und den Drucker auswählen. Oder in YAML:
@@ -120,6 +122,22 @@ title: Spulen   # optional
 Lagerort und Archivieren brauchen die Spoolman-Integration. Für Karten gibt es keinen offiziellen Zugang zum Scanner
 der App. Sollte ein Update das ändern, bleibt die Auswahl aus der Liste.
 
+### Mehrere Drucker: jede Spule nur an einem Platz
+
+Jeder Drucker bucht seinen Verbrauch selbst. Wäre eine Spule zweimal eingebucht, würde bei beiden Drucken von ihr
+abgezogen. Deshalb prüft die Integration bei jeder Auswahl alle anderen Drucker dieser Integration und die Köpfe eines
+Snapmaker U1. Das gilt für den Scan, die Auswahl *Spule*, Knöpfe in Push-Nachrichten und Automationen:
+
+| Die Spule ist … | Das passiert |
+|---|---|
+| nirgends eingebucht | wird eingebucht |
+| an einem anderen Drucker, der nicht druckt | wird dort ausgebucht und hier eingebucht, mit Hinweis in Home Assistant (beim Scan wird vorher gefragt) |
+| an einem anderen Drucker, der gerade druckt | wird abgelehnt, bis der Druck beendet ist |
+| in der U1-Karte von Hand gewählt, aber hier eingebucht | wird hier ausgebucht, mit Hinweis |
+| doppelt eingebucht, zum Beispiel weil hier gerade gedruckt wird oder die U1-Karte sie nach Farbe selbst zugeordnet hat | nur Meldung in Home Assistant und als Push; bitte an einem Platz ausbuchen |
+
+Die Prüfung braucht keine Einstellung. Die U1-Karte selbst kennt die anderen Drucker nicht.
+
 ### Wartungsplaner
 
 Der Sensor *Wartung* zählt Druckstunden und Monate seit der letzten Wartung (Druckplatte, Düse, Achsen,
@@ -166,7 +184,10 @@ companion app to load and unload spools, also for the heads of a Snapmaker U1 (`
 Install through HACS as a custom repository of type **Integration**, restart Home Assistant and add
 *Moonraker Printer Card* under *Settings → Devices & services*. Coming from 0.4.0 or older: remove the
 old dashboard entry in HACS first, then delete the old YAML packages after the setup.
-Options: see the table above.
+Options: see the table above, ready-made cards: [docs/examples.md](docs/examples.md).
+
+With several printers a spool can only be assigned to one of them, including the heads of a Snapmaker U1. Selecting it
+elsewhere moves it, unless the other printer is printing with it. A spool that is still assigned twice is reported.
 
 ## Releases
 

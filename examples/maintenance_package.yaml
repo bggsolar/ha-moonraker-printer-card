@@ -1,0 +1,146 @@
+# Home-Assistant-Paket: Wartungsplaner fuer einen Moonraker-Drucker
+#
+# Ablage: /config/packages/neptune_wartung.yaml, danach Home Assistant neu starten
+# Karte:  maintenance_entity: sensor.neptune_wartung
+# Anderer Drucker: "hobbyraum_neptune_4_pro" durch das eigene Praefix ersetzen
+# Push aufs Handy: "notify.mobile_app_mein_handy" durch das eigene Geraet ersetzen
+#
+# Gezaehlt werden Druckstunden aus der Moonraker-Statistik, ab dem ersten Lauf dieses
+# Pakets. Intervalle unten bei "plan" anpassen. Elegoo nennt fuer Achsen und Spindel
+# "monatlich bei haeufigem Gebrauch"; die Stundenwerte sind daraus abgeleitete Richtwerte.
+
+input_number:
+  # Druckstunden bei der letzten Wartung; -1 = noch nicht gezaehlt
+  neptune_wartung_platte: &stand
+    name: "Neptune Wartung: Stand Platte"
+    icon: mdi:wrench-clock
+    min: -1
+    max: 1000000
+    step: 0.01
+    mode: box
+    unit_of_measurement: h
+  neptune_wartung_duese:
+    <<: *stand
+    name: "Neptune Wartung: Stand Duese"
+  neptune_wartung_achsen:
+    <<: *stand
+    name: "Neptune Wartung: Stand Achsen"
+  neptune_wartung_spindel:
+    <<: *stand
+    name: "Neptune Wartung: Stand Spindel"
+  neptune_wartung_riemen:
+    <<: *stand
+    name: "Neptune Wartung: Stand Riemen"
+
+template:
+  - triggers:
+      - trigger: homeassistant
+        event: start
+      - trigger: state
+        entity_id:
+          - sensor.hobbyraum_neptune_4_pro_totals_print_time
+          - input_number.neptune_wartung_platte
+          - input_number.neptune_wartung_duese
+          - input_number.neptune_wartung_achsen
+          - input_number.neptune_wartung_spindel
+          - input_number.neptune_wartung_riemen
+    variables:
+      # Schluessel, Text, Intervall in Druckstunden
+      plan:
+        - [platte, "Druckplatte reinigen", 30]
+        - [duese, "Düse reinigen und prüfen", 100]
+        - [achsen, "X/Y-Achsen reinigen und fetten", 100]
+        - [spindel, "Z-Spindeln reinigen und fetten", 100]
+        - [riemen, "Riemenspannung prüfen", 200]
+      # "123h 4m 5s"; ist der Drucker aus, gilt der letzte bekannte Wert
+      druckstunden: >-
+        {% set t = states('sensor.hobbyraum_neptune_4_pro_totals_print_time') | regex_findall('^([0-9]+)h ([0-9]+)m') | first | default(none) %}
+        {{ (t[0] | int + t[1] | int / 60) | round(2) if t else state_attr('sensor.neptune_wartung', 'druckstunden') | float(-1) }}
+      punkte: >-
+        {% set ns = namespace(l=[]) %}
+        {% for key, name, intervall in plan %}
+          {% set stand = states('input_number.neptune_wartung_' ~ key) | float(-1) %}
+          {% set seit = [druckstunden | float(-1) - stand, 0] | max if stand >= 0 and druckstunden | float(-1) >= 0 else 0 %}
+          {% set ns.l = ns.l + [{'key': key, 'name': name, 'interval': intervall, 'since': seit | round(1), 'due': seit >= intervall}] %}
+        {% endfor %}
+        {{ ns.l }}
+    sensor:
+      - name: Neptune Wartung
+        unique_id: neptune_wartung
+        icon: mdi:wrench-clock
+        state: "{{ punkte | selectattr('due') | list | count }}"
+        attributes:
+          druckstunden: "{{ druckstunden }}"
+          items: "{{ punkte }}"
+          done_script: script.neptune_wartung_erledigt
+
+script:
+  neptune_wartung_erledigt:
+    alias: Neptune - Wartung erledigt
+    mode: queued
+    fields:
+      item:
+        description: platte, duese, achsen, spindel oder riemen
+        required: true
+    sequence:
+      - condition: template
+        value_template: "{{ state_attr('sensor.neptune_wartung', 'druckstunden') | float(-1) >= 0 }}"
+      - action: input_number.set_value
+        target:
+          entity_id: "input_number.neptune_wartung_{{ item }}"
+        data:
+          value: "{{ state_attr('sensor.neptune_wartung', 'druckstunden') }}"
+
+automation:
+  - id: neptune_wartung_start
+    alias: Neptune - Wartungszaehler starten
+    description: Setzt neue Zaehler auf den aktuellen Druckstundenstand.
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: state
+        entity_id: sensor.neptune_wartung
+    variables:
+      stunden: "{{ state_attr('sensor.neptune_wartung', 'druckstunden') | float(-1) }}"
+      neue: >-
+        {{ states.input_number | selectattr('entity_id', 'match', 'input_number.neptune_wartung_')
+           | selectattr('state', 'eq', '-1.0') | map(attribute='entity_id') | list }}
+    conditions:
+      - condition: template
+        value_template: "{{ stunden >= 0 and neue | count > 0 }}"
+    actions:
+      - action: input_number.set_value
+        target:
+          entity_id: "{{ neue }}"
+        data:
+          value: "{{ stunden }}"
+
+  - id: neptune_wartung_faellig
+    alias: Neptune - Wartung faellig
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id: sensor.neptune_wartung
+        to: null
+    variables:
+      faellig: "{{ state_attr('sensor.neptune_wartung', 'items') | default([], true) | selectattr('due') | map(attribute='name') | list }}"
+      vorher: "{{ trigger.from_state.state | int(0) if trigger.from_state else 0 }}"
+    actions:
+      - if: "{{ faellig | count == 0 }}"
+        then:
+          - action: persistent_notification.dismiss
+            data:
+              notification_id: neptune_wartung
+        else:
+          - action: persistent_notification.create
+            data:
+              notification_id: neptune_wartung
+              title: "Neptune: Wartung fällig"
+              message: "{{ faellig | join(', ') }}"
+      - if: "{{ faellig | count > vorher and trigger.from_state is not none and trigger.from_state.state not in ['unknown', 'unavailable'] }}"
+        then:
+          - action: notify.mobile_app_mein_handy
+            continue_on_error: true
+            data:
+              title: "Neptune: Wartung fällig"
+              message: "{{ faellig | join(', ') }}"

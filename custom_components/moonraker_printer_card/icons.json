@@ -8,6 +8,7 @@
   },
   "services": {
     "maintenance_done": { "service": "mdi:wrench-check" },
-    "set_maintenance_interval": { "service": "mdi:calendar-clock" }
+    "set_maintenance_interval": { "service": "mdi:calendar-clock" },
+    "mark_label": { "service": "mdi:label" }
   }
 }

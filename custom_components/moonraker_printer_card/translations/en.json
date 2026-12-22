@@ -201,6 +201,16 @@
           "description": "0 = off"
         }
       }
+    },
+    "mark_label": {
+      "name": "Mark label",
+      "description": "Marks the label of a spool as printed or not printed, without printing.",
+      "fields": {
+        "printed": {
+          "name": "Printed",
+          "description": "Off removes the mark"
+        }
+      }
     }
   }
 }

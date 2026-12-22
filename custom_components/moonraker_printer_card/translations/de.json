@@ -201,6 +201,16 @@
           "description": "0 = aus"
         }
       }
+    },
+    "mark_label": {
+      "name": "Etikett vermerken",
+      "description": "Vermerkt das Etikett einer Spule als gedruckt oder nicht gedruckt, ohne zu drucken.",
+      "fields": {
+        "printed": {
+          "name": "Gedruckt",
+          "description": "Aus entfernt den Vermerk"
+        }
+      }
     }
   }
 }

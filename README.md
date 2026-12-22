@@ -163,7 +163,9 @@ Danach gibt es drei Wege:
 
 - Die Karte *Spool Label Card*: suchen, nach Neueste oder Nummer sortieren, mehrere Spulen ankreuzen, drucken.
   „Ohne Etikett“ wählt alle, deren Etikett noch nicht über diese Knöpfe gedruckt wurde. Bei einem Fehler hält sie an,
-  der Rest bleibt ausgewählt. Die Seite muss dabei offen bleiben.
+  der Rest bleibt ausgewählt. Die Seite muss dabei offen bleiben. Mit „Als gedruckt vermerken“ hakst du Etiketten ab,
+  ohne zu drucken, zum Beispiel wenn der Drucker ein gutes Etikett nicht bestätigt hat. Haben alle gewählten schon
+  einen Vermerk, entfernt der Knopf ihn. Für Automationen gibt es dafür die Aktion `moonraker_printer_card.mark_label`.
 - Den Knopf *Etikett #5 drucken* auf der Geräteseite jeder Spule in der
   [Spoolman-Integration](https://github.com/Disane87/spoolman-homeassistant). Neue Spulen bekommen ihn automatisch.
 - *Etikett drucken* im Dialog nach dem Scannen oder Auswählen einer Spule.

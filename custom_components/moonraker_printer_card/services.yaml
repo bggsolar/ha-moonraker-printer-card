@@ -22,3 +22,13 @@ set_maintenance_interval:
           max: 100000
           mode: box
     months: *number
+mark_label:
+  target:
+    entity:
+      integration: moonraker_printer_card
+      domain: button
+  fields:
+    printed:
+      default: true
+      selector:
+        boolean:

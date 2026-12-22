@@ -163,7 +163,9 @@ Then there are three ways:
 
 - The *Spool Label Card*: search, sort by newest or number, tick several spools, print. “Without label” selects all
   whose label has not been printed with these buttons yet. After an error it stops and the rest stays selected.
-  The page has to stay open meanwhile.
+  The page has to stay open meanwhile. “Mark as printed” ticks labels off without printing, for example if the printer
+  did not confirm a good label. If all selected spools are marked already, the button removes the marks. For automations
+  there is the action `moonraker_printer_card.mark_label`.
 - The button *Print label #5* on the device page of every spool in the
   [Spoolman integration](https://github.com/Disane87/spoolman-homeassistant). New spools get it automatically.
 - *Print label* in the dialog after scanning or choosing a spool.

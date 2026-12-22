@@ -63,7 +63,7 @@ title: Spools
 ## Printing spool labels
 
 Search, tick several spools and print their labels one after the other. First choose the
-[script](#script-for-printing-labels) in the integration, see the [README](../README.en.md#printing-spool-labels).
+label printer in the integration, see the [README](../README.en.md#printing-spool-labels).
 
 ```yaml
 type: custom:moonraker-spool-label-card
@@ -93,9 +93,9 @@ sections:
         title: Spools on the printers
 ```
 
-## Script for printing labels
+## Your own script for printing labels
 
-Example for a MarkLife P15 with the [hass-marklife](https://github.com/eigger/hass-marklife) integration and labels of
+Only needed for other printers or a layout of your own. Example for a MarkLife P15 with the [hass-marklife](https://github.com/eigger/hass-marklife) integration and labels of
 50 × 15 mm. Adjust address and device ID. Other printers work the same way as long as the script accepts `spool_id`.
 
 ```yaml

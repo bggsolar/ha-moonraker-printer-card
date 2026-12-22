@@ -9,17 +9,15 @@
         }
       },
       "settings": {
-        "title": "Camera, notifications and labels",
-        "description": "Everything is optional and can be changed later.",
+        "title": "Camera and notifications",
+        "description": "Both are optional and can be changed later.",
         "data": {
           "camera": "Camera for the picture in the notification",
           "notify": "Phones",
-          "events": "Notify about",
-          "label_script": "Script that prints a spool label"
+          "events": "Notify about"
         },
         "data_description": {
-          "notify": "Without a phone, questions about the spool and due maintenance only appear in Home Assistant.",
-          "label_script": "Gives every spool of the Spoolman integration a “Print label” button. The script receives the spool number as spool_id. With several printers, set it for one of them."
+          "notify": "Without a phone, questions about the spool and due maintenance only appear in Home Assistant."
         }
       }
     },
@@ -36,22 +34,35 @@
       "init": {
         "title": "Settings",
         "menu_options": {
-          "settings": "Camera, notifications and labels",
+          "settings": "Camera and notifications",
+          "labels": "Label printing",
           "maintenance": "Maintenance intervals"
         }
       },
       "settings": {
-        "title": "Camera, notifications and labels",
-        "description": "Everything is optional and can be changed later.",
+        "title": "Camera and notifications",
+        "description": "Both are optional and can be changed later.",
         "data": {
           "camera": "Camera for the picture in the notification",
           "notify": "Phones",
-          "events": "Notify about",
-          "label_script": "Script that prints a spool label"
+          "events": "Notify about"
         },
         "data_description": {
-          "notify": "Without a phone, questions about the spool and due maintenance only appear in Home Assistant.",
-          "label_script": "Gives every spool of the Spoolman integration a “Print label” button. The script receives the spool number as spool_id. With several printers, set it for one of them."
+          "notify": "Without a phone, questions about the spool and due maintenance only appear in Home Assistant."
+        }
+      },
+      "labels": {
+        "title": "Label printing",
+        "description": "Gives every spool of the Spoolman integration a “Print label” button; there is also the card “Spool Label Card”. With several 3D printers, set it for one of them.",
+        "data": {
+          "label_printer": "Label printer",
+          "label_url": "Address of Spoolman for the QR code",
+          "label_script": "Your own script instead of the built-in label"
+        },
+        "data_description": {
+          "label_printer": "Printer of the Marklife integration, for example a P15. Labels of 50 × 15 mm.",
+          "label_url": "The way your phone reaches Spoolman.",
+          "label_script": "Only for other printers or a layout of your own. The script receives the spool number as spool_id and takes precedence over the label printer."
         }
       },
       "maintenance": {
@@ -116,6 +127,18 @@
     },
     "no_label_script": {
       "message": "The label script {script} does not exist."
+    },
+    "no_marklife": {
+      "message": "The Marklife integration is not loaded."
+    },
+    "unknown_spool": {
+      "message": "Spool #{spool} does not exist in Spoolman, or it is archived."
+    },
+    "no_spoolman_url": {
+      "message": "The address of Spoolman is missing in the label printing settings."
+    },
+    "label_url_too_long": {
+      "message": "The address of Spoolman is too long for the QR code on the label."
     }
   },
   "issues": {

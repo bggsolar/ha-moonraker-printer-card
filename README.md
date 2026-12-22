@@ -142,9 +142,17 @@ der App. Sollte ein Update das ändern, bleibt die Auswahl aus der Liste.
 
 ### Spulenetiketten drucken
 
-Den Druck übernimmt ein eigenes Skript, damit Drucker und Layout frei bleiben. Wähle es unter *Einstellungen → Geräte &
-Dienste → Moonraker Printer Card → Konfigurieren → Kamera, Push-Nachrichten und Etiketten*, bei mehreren Druckern reicht
-einer. Danach gibt es drei Wege:
+Gedruckt wird auf einem Marklife-Etikettendrucker, zum Beispiel einem P15, über die Integration
+[hass-marklife](https://github.com/eigger/hass-marklife). Einrichten:
+
+1. Drucker in hass-marklife hinzufügen, Etiketten mit 50 × 15 mm einlegen.
+2. *Einstellungen → Geräte & Dienste → Moonraker Printer Card → Konfigurieren → Etikettendruck* öffnen. Ein einzelner
+   Drucker und die Adresse von Spoolman sind schon vorgeschlagen, nur noch speichern. Bei mehreren 3D-Druckern reicht einer.
+
+Auf dem Etikett stehen der QR-Code, Nummer und Material, Filamentname sowie Hersteller mit dem Tag der ersten Verwendung.
+Gibt es in Spoolman an der Spule ein Textfeld mit dem Schlüssel `anbruch`, steht stattdessen dessen Inhalt dort.
+
+Danach gibt es drei Wege:
 
 - Die Karte *Spool Label Card*: suchen, nach Neueste oder Nummer sortieren, mehrere Spulen ankreuzen, drucken.
   „Ohne Etikett“ wählt alle, deren Etikett noch nicht über diese Knöpfe gedruckt wurde. Bei einem Fehler hält sie an,
@@ -158,9 +166,10 @@ type: custom:moonraker-spool-label-card
 title: Spulenetiketten   # optional
 ```
 
-Das Skript bekommt die Spulennummer als `spool_id` (gleichbedeutend: `spule`). Ein Beispiel steht in
-[docs/examples.md](docs/examples.md#skript-für-den-etikettendruck). Bricht das Skript mit `stop` ab, gilt das Etikett
-trotzdem als gedruckt, nur Fehler einer Aktion werden gemeldet.
+Für andere Drucker oder ein eigenes Layout lässt sich auf derselben Seite ein eigenes Skript wählen. Es bekommt die
+Spulennummer als `spool_id` (gleichbedeutend: `spule`) und hat Vorrang. Ein Beispiel steht in
+[docs/examples.md](docs/examples.md#eigenes-skript-für-den-etikettendruck). Bricht das Skript mit `stop` ab, gilt das
+Etikett trotzdem als gedruckt, nur Fehler einer Aktion werden gemeldet.
 
 ### Mehrere Drucker: jede Spule nur an einem Platz
 

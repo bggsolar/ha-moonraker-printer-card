@@ -142,9 +142,17 @@ update changes that, the list still works.
 
 ### Printing spool labels
 
-A script of your own does the printing, so printer and layout are up to you. Choose it under *Settings → Devices &
-services → Moonraker Printer Card → Configure → Camera, notifications and labels*; with several printers, one of them is
-enough. Then there are three ways:
+Labels are printed on a Marklife label printer, for example a P15, with the integration
+[hass-marklife](https://github.com/eigger/hass-marklife). To set it up:
+
+1. Add the printer in hass-marklife and load labels of 50 × 15 mm.
+2. Open *Settings → Devices & services → Moonraker Printer Card → Configure → Label printing*. A single printer and the
+   address of Spoolman are already filled in, so just save. With several 3D printers, one of them is enough.
+
+The label shows the QR code, number and material, filament name, and vendor with the day of the first use.
+If the spool has a text field with the key `anbruch` in Spoolman, its content is printed instead of that day.
+
+Then there are three ways:
 
 - The *Spool Label Card*: search, sort by newest or number, tick several spools, print. “Without label” selects all
   whose label has not been printed with these buttons yet. After an error it stops and the rest stays selected.
@@ -158,9 +166,10 @@ type: custom:moonraker-spool-label-card
 title: Spool labels   # optional
 ```
 
-The script receives the spool number as `spool_id` (or `spule`, which is the same). There is an example in
-[docs/examples.en.md](docs/examples.en.md#script-for-printing-labels). If the script ends with `stop`, the label still
-counts as printed; only errors of an action are reported.
+For other printers or a layout of your own, choose a script on the same page. It receives the spool number as `spool_id`
+(or `spule`, which is the same) and takes precedence. There is an example in
+[docs/examples.en.md](docs/examples.en.md#your-own-script-for-printing-labels). If the script ends with `stop`, the label
+still counts as printed; only errors of an action are reported.
 
 ### Several printers: each spool in only one place
 

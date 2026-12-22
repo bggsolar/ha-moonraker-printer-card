@@ -62,8 +62,8 @@ title: Spulen
 
 ## Spulenetiketten drucken
 
-Suchen, mehrere Spulen ankreuzen und die Etiketten nacheinander drucken. Vorher in der Integration das
-[Skript](#skript-für-den-etikettendruck) wählen, siehe [README](../README.md#spulenetiketten-drucken).
+Suchen, mehrere Spulen ankreuzen und die Etiketten nacheinander drucken. Vorher in der Integration den
+Etikettendrucker wählen, siehe [README](../README.md#spulenetiketten-drucken).
 
 ```yaml
 type: custom:moonraker-spool-label-card
@@ -93,9 +93,9 @@ sections:
         title: Spulen an den Druckern
 ```
 
-## Skript für den Etikettendruck
+## Eigenes Skript für den Etikettendruck
 
-Beispiel für einen MarkLife P15 mit der Integration [hass-marklife](https://github.com/eigger/hass-marklife) und Etiketten
+Nur nötig für andere Drucker oder ein eigenes Layout. Beispiel für einen MarkLife P15 mit der Integration [hass-marklife](https://github.com/eigger/hass-marklife) und Etiketten
 mit 50 × 15 mm. Adresse und Geräte-ID anpassen. Andere Drucker gehen genauso, solange das Skript `spool_id` annimmt.
 
 ```yaml

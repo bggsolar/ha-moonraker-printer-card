@@ -19,12 +19,15 @@ from homeassistant.helpers import selector
 from .const import (
     CONF_CAMERA,
     CONF_EVENTS,
+    CONF_LABEL_PRINTER,
     CONF_LABEL_SCRIPT,
+    CONF_LABEL_URL,
     CONF_NOTIFY,
     DOMAIN,
     EVENTS,
     MAINTENANCE,
 )
+from .label import MARKLIFE, spoolman_url
 from .printer import printer_prefix
 
 
@@ -54,7 +57,6 @@ def _schema(hass: HomeAssistant) -> vol.Schema:
         vol.Optional(CONF_EVENTS, default=EVENTS): selector.SelectSelector(selector.SelectSelectorConfig(
             options=EVENTS, multiple=True, translation_key="events", mode=selector.SelectSelectorMode.LIST,
         )),
-        vol.Optional(CONF_LABEL_SCRIPT): selector.EntitySelector(selector.EntitySelectorConfig(domain="script")),
     })
 
 
@@ -109,20 +111,55 @@ class PrinterConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class PrinterOptionsFlow(OptionsFlow):
-    """Notifications and maintenance intervals."""
+    """Notifications, labels and maintenance intervals."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Choose what to change."""
-        return self.async_show_menu(step_id="init", menu_options=["settings", "maintenance"])
+        return self.async_show_menu(step_id="init", menu_options=["settings", "labels", "maintenance"])
 
     async def async_step_settings(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Camera and notifications."""
         if user_input is not None:
-            return self.async_create_entry(data=user_input)
+            return self._save((CONF_CAMERA, CONF_NOTIFY, CONF_EVENTS), user_input)
         return self.async_show_form(
             step_id="settings",
             data_schema=self.add_suggested_values_to_schema(_schema(self.hass), self.config_entry.options),
         )
+
+    async def async_step_labels(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Label printer, or a script that prints."""
+        fields = (CONF_LABEL_PRINTER, CONF_LABEL_URL, CONF_LABEL_SCRIPT)
+        if user_input is not None:
+            return self._save(fields, user_input)
+        options = self.config_entry.options
+        suggested = {key: options[key] for key in fields if key in options}
+        if not suggested:
+            printers = {
+                entity.device_id
+                for entry in self.hass.config_entries.async_entries(MARKLIFE)
+                for entity in er.async_entries_for_config_entry(er.async_get(self.hass), entry.entry_id)
+                if entity.device_id
+            }
+            if len(printers) == 1:
+                suggested[CONF_LABEL_PRINTER] = printers.pop()
+        if url := spoolman_url(self.hass):
+            suggested.setdefault(CONF_LABEL_URL, url)
+        schema = vol.Schema({
+            vol.Optional(CONF_LABEL_PRINTER): selector.DeviceSelector(
+                selector.DeviceSelectorConfig(integration=MARKLIFE)),
+            vol.Optional(CONF_LABEL_URL): selector.TextSelector(
+                selector.TextSelectorConfig(type=selector.TextSelectorType.URL)),
+            vol.Optional(CONF_LABEL_SCRIPT): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain="script")),
+        })
+        return self.async_show_form(
+            step_id="labels", data_schema=self.add_suggested_values_to_schema(schema, suggested)
+        )
+
+    def _save(self, fields: tuple[str, ...], user_input: dict[str, Any]) -> ConfigFlowResult:
+        """Replace the values of one page and keep those of the others."""
+        kept = {key: value for key, value in self.config_entry.options.items() if key not in fields}
+        return self.async_create_entry(data={**kept, **user_input})
 
     async def async_step_maintenance(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Intervals in print hours and months, 0 = off."""

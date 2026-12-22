@@ -54,7 +54,7 @@ const T = {
     doneOn: "ist eingebucht auf", doneOff: "ist ausgebucht.", doneLoc: "Lagerort gespeichert:", doneEmpty: "ist archiviert.", labels: "Spulenetiketten", newest: "Neueste", pickAll: "Alle", pickNone: "Keine", pickOpen: "Ohne Etikett", labelIs: "Etikett gedruckt am",
     printOne: "1 Etikett drucken", printMany: "{n} Etiketten drucken", pickSome: "Spulen auswählen", askMany: "{n} Etiketten drucken? Bitte prüfen, ob die Rolle reicht.",
     labelOf: "Etikett {i} von {n}", stopAfter: "Nach diesem anhalten", stopping: "Hält nach diesem Etikett an …", doneMany: "Gedruckt: {n}", restPicked: "Nicht gedruckte bleiben ausgewählt.",
-    noLabels: "Der Etikettendruck ist noch nicht eingerichtet: Einstellungen → Geräte & Dienste → Moonraker Printer Card → Konfigurieren, dort das Skript wählen.", noMatch: "Keine Spule gefunden.",
+    noLabels: "Der Etikettendruck ist noch nicht eingerichtet: Einstellungen → Geräte & Dienste → Moonraker Printer Card → Konfigurieren → Etikettendruck.", noMatch: "Keine Spule gefunden.",
     label: "Etikett drucken", labelRun: "Etikett wird gedruckt …", labelDone: "Etikett gedruckt:", places: "Spulen an den Druckern", noPlaces: "Kein Drucker mit Spulenverwaltung gefunden.",
   },
   en: {
@@ -102,7 +102,7 @@ const T = {
     doneOn: "is loaded on", doneOff: "is unloaded.", doneLoc: "Location saved:", doneEmpty: "is archived.", labels: "Spool labels", newest: "Newest", pickAll: "All", pickNone: "None", pickOpen: "Without label", labelIs: "Label printed on",
     printOne: "Print 1 label", printMany: "Print {n} labels", pickSome: "Select spools", askMany: "Print {n} labels? Please check that the roll is long enough.",
     labelOf: "Label {i} of {n}", stopAfter: "Stop after this one", stopping: "Stopping after this label …", doneMany: "Printed: {n}", restPicked: "The others stay selected.",
-    noLabels: "Label printing is not set up yet: Settings → Devices & services → Moonraker Printer Card → Configure, choose the script there.", noMatch: "No spool found.",
+    noLabels: "Label printing is not set up yet: Settings → Devices & services → Moonraker Printer Card → Configure → Label printing.", noMatch: "No spool found.",
     label: "Print label", labelRun: "Printing label …", labelDone: "Label printed:", places: "Spools on the printers", noPlaces: "No printer with spool management found.",
   },
 };

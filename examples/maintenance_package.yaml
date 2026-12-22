@@ -5,13 +5,18 @@
 # Anderer Drucker: "hobbyraum_neptune_4_pro" durch das eigene Praefix ersetzen
 # Push aufs Handy: "notify.mobile_app_mein_handy" durch das eigene Geraet ersetzen
 #
-# Gezaehlt werden Druckstunden aus der Moonraker-Statistik, ab dem ersten Lauf dieses
-# Pakets. Intervalle unten bei "plan" anpassen. Elegoo nennt fuer Achsen und Spindel
-# "monatlich bei haeufigem Gebrauch"; die Stundenwerte sind daraus abgeleitete Richtwerte.
+# Gezaehlt werden Druckstunden aus der Moonraker-Statistik und Tage, ab dem ersten Lauf
+# dieses Pakets. Faellig ist ein Punkt, sobald eines von beiden erreicht ist.
+#
+# Die Intervalle stellst du in Home Assistant ein: in der Karte auf den Wartungspunkt
+# tippen oder unter Einstellungen > Geraete & Dienste > Helfer "Neptune Intervall ..."
+# (0 = aus; beide 0 = Punkt ausblenden). "plan" enthaelt nur die Startwerte. Elegoo nennt
+# fuer Achsen und Spindel "monatlich bei haeufigem Gebrauch"; Stunden und Monate hier sind
+# daraus abgeleitete Richtwerte.
 
 input_number:
   # Druckstunden bei der letzten Wartung; -1 = noch nicht gezaehlt
-  neptune_wartung_platte: &stand
+  neptune_wartung_platte:
     name: "Neptune Wartung: Stand Platte"
     icon: mdi:wrench-clock
     min: -1
@@ -20,22 +25,145 @@ input_number:
     mode: box
     unit_of_measurement: h
   neptune_wartung_duese:
-    <<: *stand
     name: "Neptune Wartung: Stand Duese"
+    icon: mdi:wrench-clock
+    min: -1
+    max: 1000000
+    step: 0.01
+    mode: box
+    unit_of_measurement: h
   neptune_wartung_achsen:
-    <<: *stand
     name: "Neptune Wartung: Stand Achsen"
+    icon: mdi:wrench-clock
+    min: -1
+    max: 1000000
+    step: 0.01
+    mode: box
+    unit_of_measurement: h
   neptune_wartung_spindel:
-    <<: *stand
     name: "Neptune Wartung: Stand Spindel"
+    icon: mdi:wrench-clock
+    min: -1
+    max: 1000000
+    step: 0.01
+    mode: box
+    unit_of_measurement: h
   neptune_wartung_riemen:
-    <<: *stand
     name: "Neptune Wartung: Stand Riemen"
+    icon: mdi:wrench-clock
+    min: -1
+    max: 1000000
+    step: 0.01
+    mode: box
+    unit_of_measurement: h
+
+  # Intervalle in Druckstunden; -1 = Startwert aus "plan" uebernehmen, 0 = aus
+  neptune_intervall_platte:
+    name: Neptune Intervall Druckplatte
+    icon: mdi:calendar-clock
+    min: -1
+    max: 5000
+    step: 1
+    mode: box
+    unit_of_measurement: h
+  neptune_intervall_duese:
+    name: Neptune Intervall Düse
+    icon: mdi:calendar-clock
+    min: -1
+    max: 5000
+    step: 1
+    mode: box
+    unit_of_measurement: h
+  neptune_intervall_achsen:
+    name: Neptune Intervall X/Y-Achsen
+    icon: mdi:calendar-clock
+    min: -1
+    max: 5000
+    step: 1
+    mode: box
+    unit_of_measurement: h
+  neptune_intervall_spindel:
+    name: Neptune Intervall Z-Spindeln
+    icon: mdi:calendar-clock
+    min: -1
+    max: 5000
+    step: 1
+    mode: box
+    unit_of_measurement: h
+  neptune_intervall_riemen:
+    name: Neptune Intervall Riemen
+    icon: mdi:calendar-clock
+    min: -1
+    max: 5000
+    step: 1
+    mode: box
+    unit_of_measurement: h
+  # Dasselbe in Monaten
+  neptune_monate_platte:
+    name: Neptune Intervall Druckplatte (Monate)
+    icon: mdi:calendar-month
+    min: -1
+    max: 60
+    step: 1
+    mode: box
+    unit_of_measurement: Monate
+  neptune_monate_duese:
+    name: Neptune Intervall Düse (Monate)
+    icon: mdi:calendar-month
+    min: -1
+    max: 60
+    step: 1
+    mode: box
+    unit_of_measurement: Monate
+  neptune_monate_achsen:
+    name: Neptune Intervall X/Y-Achsen (Monate)
+    icon: mdi:calendar-month
+    min: -1
+    max: 60
+    step: 1
+    mode: box
+    unit_of_measurement: Monate
+  neptune_monate_spindel:
+    name: Neptune Intervall Z-Spindeln (Monate)
+    icon: mdi:calendar-month
+    min: -1
+    max: 60
+    step: 1
+    mode: box
+    unit_of_measurement: Monate
+  neptune_monate_riemen:
+    name: Neptune Intervall Riemen (Monate)
+    icon: mdi:calendar-month
+    min: -1
+    max: 60
+    step: 1
+    mode: box
+    unit_of_measurement: Monate
+
+input_datetime:
+  # Tag der letzten Wartung
+  neptune_wartung_am_platte:
+    name: "Neptune Wartung: Datum Druckplatte"
+    has_date: true
+  neptune_wartung_am_duese:
+    name: "Neptune Wartung: Datum Düse"
+    has_date: true
+  neptune_wartung_am_achsen:
+    name: "Neptune Wartung: Datum X/Y-Achsen"
+    has_date: true
+  neptune_wartung_am_spindel:
+    name: "Neptune Wartung: Datum Z-Spindeln"
+    has_date: true
+  neptune_wartung_am_riemen:
+    name: "Neptune Wartung: Datum Riemen"
+    has_date: true
 
 template:
   - triggers:
       - trigger: homeassistant
         event: start
+      - trigger: time
+        at: "09:00:00"
       - trigger: state
         entity_id:
           - sensor.hobbyraum_neptune_4_pro_totals_print_time
@@ -44,24 +172,51 @@ template:
           - input_number.neptune_wartung_achsen
           - input_number.neptune_wartung_spindel
           - input_number.neptune_wartung_riemen
+          - input_number.neptune_intervall_platte
+          - input_number.neptune_intervall_duese
+          - input_number.neptune_intervall_achsen
+          - input_number.neptune_intervall_spindel
+          - input_number.neptune_intervall_riemen
+          - input_number.neptune_monate_platte
+          - input_number.neptune_monate_duese
+          - input_number.neptune_monate_achsen
+          - input_number.neptune_monate_spindel
+          - input_number.neptune_monate_riemen
+          - input_datetime.neptune_wartung_am_platte
+          - input_datetime.neptune_wartung_am_duese
+          - input_datetime.neptune_wartung_am_achsen
+          - input_datetime.neptune_wartung_am_spindel
+          - input_datetime.neptune_wartung_am_riemen
     variables:
-      # Schluessel, Text, Intervall in Druckstunden
+      # Schluessel, Text, Startwerte der Intervalle: Druckstunden, Monate
       plan:
-        - [platte, "Druckplatte reinigen", 30]
-        - [duese, "Düse reinigen und prüfen", 100]
-        - [achsen, "X/Y-Achsen reinigen und fetten", 100]
-        - [spindel, "Z-Spindeln reinigen und fetten", 100]
-        - [riemen, "Riemenspannung prüfen", 200]
+        - [platte, "Druckplatte reinigen", 30, 0]
+        - [duese, "Düse reinigen und prüfen", 100, 0]
+        - [achsen, "X/Y-Achsen reinigen und fetten", 100, 3]
+        - [spindel, "Z-Spindeln reinigen und fetten", 100, 3]
+        - [riemen, "Riemenspannung prüfen", 200, 6]
       # "123h 4m 5s"; ist der Drucker aus, gilt der letzte bekannte Wert
       druckstunden: >-
         {% set t = states('sensor.hobbyraum_neptune_4_pro_totals_print_time') | regex_findall('^([0-9]+)h ([0-9]+)m') | first | default(none) %}
         {{ (t[0] | int + t[1] | int / 60) | round(2) if t else state_attr('sensor.neptune_wartung', 'druckstunden') | float(-1) }}
       punkte: >-
         {% set ns = namespace(l=[]) %}
-        {% for key, name, intervall in plan %}
+        {% for key, name, startwert, startmonate in plan %}
+          {% set gewaehlt = states('input_number.neptune_intervall_' ~ key) | float(-1) %}
+          {% set intervall = (gewaehlt if gewaehlt >= 0 else startwert) | int %}
+          {% set gewaehlt = states('input_number.neptune_monate_' ~ key) | float(-1) %}
+          {% set monate = (gewaehlt if gewaehlt >= 0 else startmonate) | int %}
+          {% set am = as_datetime(states('input_datetime.neptune_wartung_am_' ~ key), none) %}
+          {% set tage = [(now().date() - am.date()).days, 0] | max if am else 0 %}
           {% set stand = states('input_number.neptune_wartung_' ~ key) | float(-1) %}
           {% set seit = [druckstunden | float(-1) - stand, 0] | max if stand >= 0 and druckstunden | float(-1) >= 0 else 0 %}
-          {% set ns.l = ns.l + [{'key': key, 'name': name, 'interval': intervall, 'since': seit | round(1), 'due': seit >= intervall}] %}
+          {% if intervall > 0 or monate > 0 %}
+            {% set ns.l = ns.l + [{'key': key, 'name': name, 'interval': intervall, 'since': seit | round(1),
+                                   'months': monate, 'since_days': tage,
+                                   'due': (intervall > 0 and seit >= intervall) or (monate > 0 and tage >= monate * 30.44),
+                                   'entity': 'input_number.neptune_intervall_' ~ key,
+                                   'entity_months': 'input_number.neptune_monate_' ~ key}] %}
+          {% endif %}
         {% endfor %}
         {{ ns.l }}
     sensor:
@@ -72,6 +227,7 @@ template:
         attributes:
           druckstunden: "{{ druckstunden }}"
           items: "{{ punkte }}"
+          startwerte: "{{ plan }}"
           done_script: script.neptune_wartung_erledigt
 
 script:
@@ -90,6 +246,11 @@ script:
           entity_id: "input_number.neptune_wartung_{{ item }}"
         data:
           value: "{{ state_attr('sensor.neptune_wartung', 'druckstunden') }}"
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: "input_datetime.neptune_wartung_am_{{ item }}"
+        data:
+          date: "{{ now().date() }}"
 
 automation:
   - id: neptune_wartung_start
@@ -114,6 +275,32 @@ automation:
           entity_id: "{{ neue }}"
         data:
           value: "{{ stunden }}"
+
+  - id: neptune_intervall_startwerte
+    alias: Neptune - Wartungsintervalle vorbelegen
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: state
+        entity_id: sensor.neptune_wartung
+    actions:
+      - repeat:
+          for_each: "{{ state_attr('sensor.neptune_wartung', 'startwerte') | default([], true) }}"
+          sequence:
+            - if: "{{ states('input_number.neptune_intervall_' ~ repeat.item[0]) | float(0) < 0 }}"
+              then:
+                - action: input_number.set_value
+                  target:
+                    entity_id: "input_number.neptune_intervall_{{ repeat.item[0] }}"
+                  data:
+                    value: "{{ repeat.item[2] }}"
+            - if: "{{ states('input_number.neptune_monate_' ~ repeat.item[0]) | float(0) < 0 }}"
+              then:
+                - action: input_number.set_value
+                  target:
+                    entity_id: "input_number.neptune_monate_{{ repeat.item[0] }}"
+                  data:
+                    value: "{{ repeat.item[3] }}"
 
   - id: neptune_wartung_faellig
     alias: Neptune - Wartung faellig

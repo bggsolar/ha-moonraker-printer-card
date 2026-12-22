@@ -6,7 +6,7 @@
  * MIT License
  */
 
-const CARD_VERSION = "0.3.0";
+const CARD_VERSION = "0.4.0";
 
 const T = {
   de: {
@@ -31,6 +31,18 @@ const T = {
     homeLocked: "Referenzfahrt ist während des Drucks gesperrt.",
     maint: "Wartung", due: "fällig", inHours: "in", done: "Erledigt", confirmDone: "Als erledigt eintragen?",
     edLock: "Regler während des Drucks sperren", edUnlock: "Entsperrt bleiben für", edMaint: "Wartungssensor",
+    tabOverview: "Übersicht", tabControl: "Steuerung", tabFiles: "Dateien", tabSystem: "System",
+    cooldown: "Abkühlen", history: "Temperaturverlauf, letzte Stunde", noHistory: "Noch keine Verlaufsdaten.",
+    console: "G-Code", send: "Senden", sent: "gesendet", failed: "Fehler", consoleLocked: "Während des Drucks gesperrt.",
+    system: "System", fwRestart: "Firmware neu starten", shutdown: "Drucker herunterfahren",
+    confirmFw: "Firmware neu starten?", confirmShutdown: "Drucker herunterfahren? Einschalten geht danach nur am Gerät.",
+    powerOff: "Drucker ausschalten?", powerBusy: "Während des Drucks nicht ausschaltbar.", powerHot: "Die Düse ist noch heiß. Trotzdem ausschalten?",
+    files: "Dateien", loading: "Wird geladen …", reload: "Aktualisieren", more: "Mehr anzeigen", noFiles: "Keine Dateien gefunden.",
+    filesErr: "Dateien konnten nicht geladen werden. Ist der Drucker eingeschaltet?", print: "Drucken", close: "Schließen", save: "Speichern",
+    startPrint: "Druck starten?", bedFree: "Bett ist frei, drucken", duration: "Dauer", needs: "Filament", material: "Material",
+    warnNoSpool: "Es ist keine Spule gewählt.", warnMaterial: "Material passt nicht zur gewählten Spule", warnWeight: "Filament reicht nicht: Rest",
+    warnName: "Dieser Dateiname lässt sich nicht starten.", warnBusy: "Der Drucker ist nicht bereit.",
+    hoursInt: "Druckstunden", monthsInt: "Monate", zeroOff: "0 = aus", inDays: "Tagen", edLayout: "Aufteilung", edPower: "Netzschalter (Steckdose)",
   },
   en: {
     printing: "Printing", paused: "Paused", complete: "Complete", cancelled: "Cancelled",
@@ -54,6 +66,18 @@ const T = {
     homeLocked: "Homing is locked while printing.",
     maint: "Maintenance", due: "due", inHours: "in", done: "Done", confirmDone: "Mark as done?",
     edLock: "Lock controls while printing", edUnlock: "Stay unlocked for", edMaint: "Maintenance sensor",
+    tabOverview: "Overview", tabControl: "Control", tabFiles: "Files", tabSystem: "System",
+    cooldown: "Cool down", history: "Temperatures, last hour", noHistory: "No history yet.",
+    console: "G-code", send: "Send", sent: "sent", failed: "Error", consoleLocked: "Locked while printing.",
+    system: "System", fwRestart: "Restart firmware", shutdown: "Shut down printer",
+    confirmFw: "Restart the firmware?", confirmShutdown: "Shut down the printer? It can only be switched on again at the device.",
+    powerOff: "Switch the printer off?", powerBusy: "Cannot be switched off while printing.", powerHot: "The nozzle is still hot. Switch off anyway?",
+    files: "Files", loading: "Loading …", reload: "Refresh", more: "Show more", noFiles: "No files found.",
+    filesErr: "Could not load the files. Is the printer switched on?", print: "Print", close: "Close", save: "Save",
+    startPrint: "Start print?", bedFree: "Bed is clear, print", duration: "Duration", needs: "Filament", material: "Material",
+    warnNoSpool: "No spool selected.", warnMaterial: "Material does not match the selected spool", warnWeight: "Not enough filament: left",
+    warnName: "This file name cannot be started.", warnBusy: "The printer is not ready.",
+    hoursInt: "Print hours", monthsInt: "Months", zeroOff: "0 = off", inDays: "days", edLayout: "Layout", edPower: "Power switch (smart plug)",
   },
 };
 
@@ -66,6 +90,8 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 
 const fmt = (hass, n, digits = 0) =>
   n === null ? "–" : n.toLocaleString(hass?.locale?.language || "en", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
+const hassState = (hass, id) => (id ? hass.states[id]?.state : undefined);
 
 const num = (v) => {
   const n = parseFloat(v);
@@ -149,10 +175,24 @@ function resolveEntities(hass, prefix, config) {
     totalFilament: pick(`sensor.${p}_totals_filament_used`),
     longest: pick(`sensor.${p}_longest_print`),
     maint: pick(config.maintenance_entity),
+    power: pick(config.power_entity),
+    fwBtn: pick(`button.${p}_firmware_restart`),
+    shutdownBtn: pick(`button.${p}_host_shutdown`),
+    system: all.filter((id) => id.startsWith("sensor.") && /_(system_load|memory_used|load|temp)$/.test(id)).sort(),
     spoolSelect: pick(config.spool_entity),
     spool: spoolSensor(hass, config.spool_entity),
   };
 }
+
+/* Quick heating; override with the option "presets" */
+const PRESETS = [{ name: "PLA", nozzle: 210, bed: 60 }, { name: "PETG", nozzle: 240, bed: 70 }];
+const TABS = [["overview", "mdi:printer-3d", "tabOverview"], ["control", "mdi:tune-variant", "tabControl"],
+  ["files", "mdi:file-document-multiple-outline", "tabFiles"], ["system", "mdi:chip", "tabSystem"]];
+const CHART_MS = 3600e3;
+const FILES_STEP = 8;
+
+/* "PLA+" and "PLA" are the same material for the check, "PETG" and "PLA" are not */
+const baseMaterial = (m) => /^[A-Z]+/.exec(String(m || "").trim().toUpperCase())?.[0] || "";
 
 function heaterName(hass, base) {
   if (base === "extruder") return tr(hass, "nozzle");
@@ -185,6 +225,8 @@ function fmtEta(hass, id) {
   return d.toDateString() === new Date().toDateString() ? time : `${tr(hass, "tomorrow")} ${time}`;
 }
 
+const CLICKS = ["press", "toggle", "step", "more", "lockmore", "lock", "done", "tab", "files", "print", "dlg", "preset", "power", "maintcfg"];
+
 class MoonrakerPrinterCard extends HTMLElement {
   static getConfigElement() {
     return document.createElement("moonraker-printer-card-editor");
@@ -208,6 +250,8 @@ class MoonrakerPrinterCard extends HTMLElement {
       show_stats: true,
       lock_while_printing: true,
       unlock_seconds: 60,
+      layout: "tabs",
+      presets: PRESETS,
       ...config,
     };
     this._sig = null;
@@ -231,8 +275,12 @@ class MoonrakerPrinterCard extends HTMLElement {
   connectedCallback() {
     if (!this._root) {
       this._root = this.attachShadow({ mode: "open" });
-      this._root.innerHTML = `<style>${STYLE}</style><ha-card><div id="head"></div><div id="cam"></div><div id="body"></div></ha-card>`;
+      this._root.innerHTML = `<style>${STYLE}</style><ha-card><div id="head"></div><div id="tabs"></div><div id="cam"></div><div id="body"></div><div id="extra"></div><dialog id="dlg"></dialog></ha-card>`;
       this._root.addEventListener("click", (e) => this._onClick(e));
+      this._root.addEventListener("submit", (e) => this._onSubmit(e));
+      this._root.addEventListener("input", (e) => {
+        if (e.target.dataset?.console) this._draft = e.target.value;
+      });
     }
     this._update(true);
     this._loadCam(true);
@@ -271,8 +319,309 @@ class MoonrakerPrinterCard extends HTMLElement {
     this._sig = sig;
 
     head.innerHTML = this._renderHead(e);
+    const tab = this._activeTab();
+    this._root.getElementById("tabs").innerHTML = this._renderTabs(tab);
     this._renderCamera(e);
-    body.innerHTML = this._renderJob(e) + this._renderSpool(e) + this._renderTemps(e) + this._renderControls(e) + this._renderMaint(e) + this._renderStats(e);
+    const parts = {
+      overview: () => this._renderRecover(e) + this._renderJob(e) + this._renderSpool(e),
+      control: () => this._renderTemps(e) + this._renderControls(e),
+      files: () => "",
+      system: () => this._renderMaint(e) + this._renderStats(e) + this._renderSystem(e),
+    };
+    body.innerHTML = tab
+      ? parts[tab]()
+      : parts.overview() + parts.control() + this._renderMaint(e) + this._renderStats(e);
+    this._renderExtra();
+  }
+
+  /* null = option layout: list, everything below each other */
+  _activeTab() {
+    if (this._config.layout === "list") return null;
+    const tab = this._tab || "overview";
+    return tab === "files" && !this._canList() ? "overview" : tab;
+  }
+
+  _canList() {
+    return !!this._hass.services?.moonraker?.list_files && !!this._deviceId();
+  }
+
+  _deviceId() {
+    return this._config.device_id || this._hass.entities?.[this._e?.state]?.device_id || null;
+  }
+
+  _renderTabs(active) {
+    if (!active) return "";
+    const due = num(this._hass.states[this._e.maint]?.state) || 0;
+    return `<div class="tabs" role="tablist">${TABS.filter(([id]) => id !== "files" || this._canList())
+      .map(([id, icon, label]) => `<button role="tab" aria-selected="${id === active}" class="tab ${id === active ? "sel" : ""}" data-tab="${id}">
+        <ha-icon icon="${icon}"></ha-icon><span>${esc(tr(this._hass, label))}</span>${id === "system" && due ? `<i class="badge">${due}</i>` : ""}</button>`)
+      .join("")}</div>`;
+  }
+
+  /* After an emergency stop or a firmware error the way back sits on top */
+  _renderRecover(e) {
+    const st = hassState(this._hass, e.printerState);
+    if (!e.fwBtn || !["error", "shutdown"].includes(st)) return "";
+    return `<div class="section"><div class="actions first"><button class="act" data-press="${esc(e.fwBtn)}" data-confirm="fw">
+      <ha-icon icon="mdi:restart"></ha-icon>${esc(tr(this._hass, "fwRestart"))}</button></div></div>`;
+  }
+
+  _renderSystem(e) {
+    const hass = this._hass;
+    const own = e.heaters.map((h) => h.temp);
+    const dev = hass.devices?.[this._deviceId()];
+    const devName = dev?.name_by_user || dev?.name || "";
+    const items = e.system
+      .filter((id) => !own.includes(id) && num(hass.states[id].state) !== null)
+      .map((id) => {
+        const s = hass.states[id];
+        let name = s.attributes.friendly_name || id;
+        if (devName && name.startsWith(devName)) name = name.slice(devName.length).trim();
+        return `<div data-more="${esc(id)}"><span>${esc(name)}</span><b>${fmt(hass, num(s.state), 1)} ${esc(s.attributes.unit_of_measurement || "")}</b></div>`;
+      })
+      .join("");
+    const busy = this._busy();
+    const btn = (id, icon, label, conf, cls = "") =>
+      id ? `<button class="act ${cls}" data-press="${esc(id)}" data-confirm="${conf}" ${busy ? "disabled" : ""}><ha-icon icon="${icon}"></ha-icon>${esc(tr(hass, label))}</button>` : "";
+    return `<div class="section"><div class="stitle">${esc(tr(hass, "system"))}</div>
+      <div class="grid sys">${items}</div>
+      <div class="actions">${btn(e.fwBtn, "mdi:restart", "fwRestart", "fw")}${btn(e.shutdownBtn, "mdi:power", "shutdown", "shutdown", "danger")}</div></div>`;
+  }
+
+  /* Files, chart and console live outside of #body, so that state updates neither
+     rebuild the lists nor interrupt typing. */
+  _renderExtra(force) {
+    const box = this._root.getElementById("extra");
+    const tab = this._activeTab();
+    const sig = [tab, this._busy(), this._filesRev || 0, this._conRev || 0].join("|");
+    if (!force && sig === this._extraSig) return;
+    this._extraSig = sig;
+    clearInterval(this._chartTimer);
+    if (tab === "files") {
+      if (!this._files) this._loadFiles();
+      box.innerHTML = this._renderFiles();
+    } else if (tab === "control") {
+      box.innerHTML = `<div class="section" id="chart"></div>${this._renderConsole()}`;
+      this._drawChart();
+      this._loadChart();
+      this._chartTimer = setInterval(() => this._loadChart(), 60e3);
+    } else {
+      box.innerHTML = "";
+    }
+  }
+
+  async _loadFiles() {
+    this._files = { status: "loading", list: [], shown: FILES_STEP };
+    this._filesRev = (this._filesRev || 0) + 1;
+    try {
+      const res = await this._hass.callService("moonraker", "list_files", { device_id: this._deviceId(), recursive: true }, undefined, false, true);
+      this._files.list = res?.response?.files || [];
+      this._files.status = "ok";
+    } catch (err) {
+      this._files.status = "error";
+    }
+    this._filesRev += 1;
+    this._renderExtra();
+  }
+
+  _renderFiles() {
+    const hass = this._hass;
+    const f = this._files;
+    const head = `<div class="stitle">${esc(tr(hass, "files"))}<button class="chip" data-files="reload" ${f.status === "loading" ? "disabled" : ""}>
+      <ha-icon icon="mdi:refresh"></ha-icon>${esc(tr(hass, "reload"))}</button></div>`;
+    const note = { loading: "loading", error: "filesErr" }[f.status] || (f.list.length ? "" : "noFiles");
+    if (note) return `<div class="section">${head}<div class="note">${esc(tr(hass, note))}</div></div>`;
+    const rows = f.list.slice(0, f.shown)
+      .map((x, i) => `<div class="frow"><div class="fmain"><div class="file" title="${esc(x.filename)}">${esc(x.filename.replace(/\.gcode$/i, ""))}</div>
+          <div class="fsub">${esc(this._fileInfo(x))}</div></div>
+        <button class="mdone" data-print="${i}" title="${esc(tr(hass, "print"))}" ${this._busy() ? "disabled" : ""}><ha-icon icon="mdi:play"></ha-icon></button></div>`)
+      .join("");
+    const more = f.list.length > f.shown ? `<div class="actions"><button class="act plain" data-files="more">${esc(tr(hass, "more"))}</button></div>` : "";
+    return `<div class="section">${head}${rows}${more}</div>`;
+  }
+
+  _fileInfo(x) {
+    const hass = this._hass;
+    const g = num(x.filament_weight_total);
+    const h = num(x.estimated_time);
+    const when = x.modified ? new Date(x.modified) : null;
+    return [
+      when && !isNaN(when) ? when.toLocaleDateString(hass.locale?.language || "de", { day: "2-digit", month: "2-digit" }) : "",
+      h !== null ? fmtDuration(h / 3600) : "",
+      g !== null ? `${fmt(hass, g)} g` : "",
+      String(x.filament_type || "").split(";")[0],
+    ].filter(Boolean).join(" · ");
+  }
+
+  /* Checks before a print: printer ready, spool, material, remaining weight */
+  _printChecks(x) {
+    const hass = this._hass;
+    const e = this._e;
+    const block = [];
+    const warn = [];
+    if (this._busy() || (e.printerState && hassState(hass, e.printerState) !== "ready")) block.push(tr(hass, "warnBusy"));
+    if (/["\\;\r\n]/.test(x.filename)) block.push(tr(hass, "warnName"));
+    if (e.spoolSelect) {
+      const a = hass.states[e.spool]?.attributes;
+      if (!a) warn.push(tr(hass, "warnNoSpool"));
+      else {
+        const want = baseMaterial(String(x.filament_type || "").split(";")[0]);
+        const have = baseMaterial(a.filament_material);
+        if (want && have && want !== have) warn.push(`${tr(hass, "warnMaterial")}: ${want} / ${have}`);
+        const need = num(x.filament_weight_total);
+        const left = num(a.remaining_weight);
+        if (need !== null && left !== null && need > left) warn.push(`${tr(hass, "warnWeight")} ${fmt(hass, left)} g`);
+      }
+    }
+    return { block, warn };
+  }
+
+  _askPrint(x) {
+    const hass = this._hass;
+    const { block, warn } = this._printChecks(x);
+    this._printFile = x;
+    const note = (t) => `<div class="dwarn"><ha-icon icon="mdi:alert"></ha-icon>${esc(t)}</div>`;
+    const spool = hassState(hass, this._e.spoolSelect) || "";
+    this._openDialog(`<div class="dtitle">${esc(tr(hass, "startPrint"))}</div>
+      <div class="dfile">${esc(x.filename)}</div><div class="fsub">${esc(this._fileInfo(x))}</div>
+      ${spool.startsWith("#") ? `<div class="fsub">${esc(tr(hass, "spool"))}: ${esc(spool)}</div>` : ""}
+      ${[...block, ...warn].map(note).join("")}
+      <div class="actions"><button class="act plain" data-dlg="close">${esc(tr(hass, "close"))}</button>
+      <button class="act" data-dlg="print" ${block.length ? "disabled" : ""}>${esc(tr(hass, "bedFree"))}</button></div>`);
+  }
+
+  _startPrint() {
+    const x = this._printFile;
+    this._closeDialog();
+    if (!x || this._printChecks(x).block.length) return;
+    this._gcode(`SDCARD_PRINT_FILE FILENAME="${x.filename}"`);
+    this._tab = "overview";
+    this._update(true);
+  }
+
+  _openDialog(html) {
+    const dlg = this._root.getElementById("dlg");
+    dlg.innerHTML = html;
+    if (!dlg.open) dlg.showModal();
+  }
+
+  _closeDialog() {
+    const dlg = this._root.getElementById("dlg");
+    if (dlg.open) dlg.close();
+  }
+
+  async _gcode(cmd) {
+    const entry = { cmd, state: "…" };
+    this._con = [entry, ...(this._con || [])].slice(0, 5);
+    try {
+      await this._hass.callService("moonraker", "send_gcode", { device_id: this._deviceId(), gcode: cmd, wait: false });
+      entry.state = tr(this._hass, "sent");
+    } catch (err) {
+      entry.state = `${tr(this._hass, "failed")}: ${err?.message || err}`;
+    }
+    this._conRev = (this._conRev || 0) + 1;
+    this._renderExtra();
+  }
+
+  /* One G-code line; the integration returns no printer output, only errors */
+  _renderConsole() {
+    const hass = this._hass;
+    if (this._config.show_controls === false || !hass.services?.moonraker?.send_gcode || !this._deviceId()) return "";
+    const off = this._busy() ? "disabled" : "";
+    const log = (this._con || []).map((c) => `<div class="fsub">${esc(c.cmd)}: ${esc(c.state)}</div>`).join("");
+    return `<div class="section"><div class="stitle">${esc(tr(hass, "console"))}</div>
+      <form class="con" data-form="console"><input data-console="1" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"
+        placeholder="${esc(off ? tr(hass, "consoleLocked") : "M117 Hallo")}" value="${esc(this._draft || "")}" ${off}>
+      <button class="act" ${off}>${esc(tr(hass, "send"))}</button></form>${log}</div>`;
+  }
+
+  _onSubmit(ev) {
+    ev.preventDefault();
+    const kind = ev.target.dataset.form;
+    if (kind === "console") {
+      const cmd = (this._draft || "").trim();
+      if (!cmd || this._busy()) return;
+      this._draft = "";
+      this._gcode(cmd);
+    } else if (kind === "maint") {
+      for (const inp of ev.target.querySelectorAll("input[data-entity]")) {
+        const v = num(inp.value);
+        if (v !== null && v >= 0) this._hass.callService("input_number", "set_value", { entity_id: inp.dataset.entity, value: v });
+      }
+      this._closeDialog();
+    }
+  }
+
+  /* Temperatures of the last hour from Home Assistant's history */
+  async _loadChart() {
+    const ids = (this._e?.heaters || []).slice(0, 3).map((h) => h.temp);
+    if (!ids.length || !this._hass.callWS) return;
+    try {
+      const end = Date.now();
+      const res = await this._hass.callWS({
+        type: "history/history_during_period", start_time: new Date(end - CHART_MS).toISOString(), end_time: new Date(end).toISOString(),
+        entity_ids: ids, minimal_response: true, no_attributes: true, significant_changes_only: false,
+      });
+      this._chart = { end, series: ids.map((id) => ({
+        id, points: (res[id] || []).map((x) => [Math.max((x.lu ?? x.lc) * 1000, end - CHART_MS), num(x.s)]).filter((x) => x[1] !== null),
+      })) };
+    } catch (err) {
+      this._chart = null;
+    }
+    this._drawChart();
+  }
+
+  _drawChart() {
+    const box = this._root.getElementById("chart");
+    if (!box) return;
+    const hass = this._hass;
+    const title = `<div class="stitle">${esc(tr(hass, "history"))}</div>`;
+    const c = this._chart;
+    const series = (c?.series || []).filter((x) => x.points.length);
+    if (!series.length) {
+      box.innerHTML = `${title}<div class="note">${esc(tr(hass, "noHistory"))}</div>`;
+      return;
+    }
+    const W = 360, H = 130, L = 30, R = 6, T0 = 8, B = 18;
+    const top = Math.max(50, Math.ceil(Math.max(...series.flatMap((x) => x.points.map((q) => q[1]))) / 50) * 50);
+    const X = (t) => L + ((t - (c.end - CHART_MS)) / CHART_MS) * (W - L - R);
+    const Y = (v) => H - B - (Math.max(0, v) / top) * (H - B - T0);
+    const time = (t) => new Date(t).toLocaleTimeString(hass.locale?.language || "de", { hour: "2-digit", minute: "2-digit" });
+    const grid = [0, top / 2, top].map((v) => `<line class="gl" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 4}" y="${Y(v) + 3}" text-anchor="end">${v}</text>`).join("");
+    const xs = [c.end - CHART_MS, c.end - CHART_MS / 2, c.end].map((t, i) => `<text x="${X(t)}" y="${H - 4}" text-anchor="${["start", "middle", "end"][i]}">${esc(time(t))}</text>`).join("");
+    const color = (x) => c.series.indexOf(x) + 1;
+    const lines = series.map((x) => {
+      const pts = [...x.points, [c.end, x.points[x.points.length - 1][1]]];
+      return `<polyline class="ln s${color(x)}" points="${pts.map(([t, v]) => `${X(t).toFixed(1)},${Y(v).toFixed(1)}`).join(" ")}"/>`;
+    }).join("");
+    const nameOf = (x) => heaterName(hass, this._e.heaters.find((h) => h.temp === x.id)?.base || "");
+    const at = (x, t) => {
+      let v = null;
+      for (const q of x.points) { if (q[0] > t) break; v = q[1]; }
+      return v;
+    };
+    const legend = (t) => series.map((x) => {
+      const v = at(x, t);
+      return `<span><i class="key s${color(x)}"></i>${esc(nameOf(x))} <b>${v === null ? "–" : `${v.toFixed(0)} °C`}</b></span>`;
+    }).join("");
+    box.innerHTML = `${title}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(tr(hass, "history"))}">${grid}${xs}${lines}
+      <line class="cross" y1="${T0}" y2="${H - B}" x1="-9" x2="-9"/></svg><div class="legend"></div>`;
+    const svg = box.querySelector("svg");
+    const cross = box.querySelector(".cross");
+    const leg = box.querySelector(".legend");
+    const show = (t) => {
+      leg.innerHTML = `${legend(t ?? c.end)}<span class="lt">${esc(time(t ?? c.end))}</span>`;
+      const x = t === null ? -9 : X(t);
+      cross.setAttribute("x1", x);
+      cross.setAttribute("x2", x);
+    };
+    show(null);
+    svg.addEventListener("pointermove", (ev) => {
+      const b = svg.getBoundingClientRect();
+      const t = c.end - CHART_MS + (((ev.clientX - b.left) / b.width) * W - L) / (W - L - R) * CHART_MS;
+      show(Math.min(c.end, Math.max(c.end - CHART_MS, t)));
+    });
+    svg.addEventListener("pointerleave", () => show(null));
   }
 
   /* Thumbnail per print file: preload once, show it only after it loaded,
@@ -320,17 +669,19 @@ class MoonrakerPrinterCard extends HTMLElement {
           <ha-icon icon="${ok ? "mdi:printer-3d-nozzle" : "mdi:printer-3d-nozzle-alert"}"></ha-icon></span>`;
       })
       .join("");
+    const on = hassState(hass, e.power) === "on";
+    const power = e.power ? `<button class="chip ${on ? "good" : ""}" data-power="1" title="${esc(hass.states[e.power].attributes.friendly_name || "")}"><ha-icon icon="mdi:power"></ha-icon></button>` : "";
     return `<div class="head">
       <ha-icon class="logo" icon="mdi:printer-3d"></ha-icon>
       <div class="title"><div class="name">${esc(name)}</div><div class="state s-${esc(key)}">${esc(label)}</div></div>
-      <div class="chips">${runout}${lights}</div>
+      <div class="chips">${runout}${lights}${power}</div>
     </div>`;
   }
 
   _renderCamera(e) {
     const holder = this._root.getElementById("cam");
     const c = this._config;
-    if (!c.show_camera || !e.camera) {
+    if (!c.show_camera || !e.camera || !["overview", null].includes(this._activeTab())) {
       holder.innerHTML = "";
       this._camImg = null;
       this._camFor = null;
@@ -429,6 +780,8 @@ class MoonrakerPrinterCard extends HTMLElement {
 
   disconnectedCallback() {
     clearTimeout(this._lockTimer);
+    clearInterval(this._chartTimer);
+    this._extraSig = null;
     this._unlockUntil = 0;
     clearInterval(this._camTimer);
     clearTimeout(this._camRetry);
@@ -478,6 +831,7 @@ class MoonrakerPrinterCard extends HTMLElement {
         ${st === "printing" ? btn(e.pauseBtn, "mdi:pause", tr(hass, "pause")) : btn(e.resumeBtn, "mdi:play", tr(hass, "resume"))}
         ${btn(e.cancelBtn, "mdi:stop", tr(hass, "cancel"), "danger")}
       </div>
+      ${this._activeTab() && e.estopBtn ? `<div class="actions"><button class="act danger ghost" data-press="${esc(e.estopBtn)}" data-confirm="estop"><ha-icon icon="mdi:alert-octagon"></ha-icon>${esc(tr(hass, "estop"))}</button></div>` : ""}
     </div>`;
   }
 
@@ -506,7 +860,9 @@ class MoonrakerPrinterCard extends HTMLElement {
       <ha-icon icon="${locked ? "mdi:lock" : "mdi:lock-open-variant"}"></ha-icon>${esc(tr(hass, locked ? "locked" : "unlocked"))}</button>`;
   }
 
-  /* Maintenance sensor: state = number of due items, attribute items = [{key, name, interval, since, due}] */
+  /* Maintenance sensor: state = number of due items, attribute items =
+     [{key, name, interval, since, months, since_days, due, entity, entity_months}]. The entities (optional)
+     hold the intervals in print hours and months; tapping the row opens them. */
   _renderMaint(e) {
     const hass = this._hass;
     const a = hass.states[e.maint]?.attributes;
@@ -515,16 +871,36 @@ class MoonrakerPrinterCard extends HTMLElement {
       .map((m) => {
         const every = num(m.interval) || 0;
         const since = num(m.since) || 0;
-        const pct = every ? Math.min(100, (since / every) * 100) : 0;
-        const text = m.due ? tr(hass, "due") : `${tr(hass, "inHours")} ${fmt(hass, Math.max(0, Math.ceil(every - since)))} h`;
+        const months = num(m.months) || 0;
+        const daysAll = months * 30.44;
+        const days = num(m.since_days) || 0;
+        const byHours = every ? since / every : 0;
+        const byDays = daysAll ? days / daysAll : 0;
+        const pct = Math.min(100, Math.max(byHours, byDays) * 100);
+        const rest = byDays > byHours
+          ? `${fmt(hass, Math.max(0, Math.ceil(daysAll - days)))} ${tr(hass, "inDays")}`
+          : `${fmt(hass, Math.max(0, Math.ceil(every - since)))} h`;
+        const text = m.due ? tr(hass, "due") : `${tr(hass, "inHours")} ${rest}`;
         return `<div class="maint ${m.due ? "due" : pct >= 80 ? "soon" : ""}">
-          <div class="mrow"><div class="hname">${esc(m.name)}</div><div class="mval">${esc(text)}</div>
+          <div class="mrow"><div class="mtap ${m.entity ? "link" : ""}" ${m.entity ? `data-maintcfg="${esc(m.key)}"` : ""}><div class="hname">${esc(m.name)}</div><div class="mval">${esc(text)}</div></div>
             ${a.done_script ? `<button class="mdone" data-done="${esc(m.key)}" data-label="${esc(m.name)}" title="${esc(tr(hass, "done"))}"><ha-icon icon="mdi:check"></ha-icon></button>` : ""}</div>
           <div class="bar thin"><div style="width:${pct}%"></div></div>
         </div>`;
       })
       .join("");
     return `<div class="section"><div class="stitle">${esc(tr(hass, "maint"))}</div>${rows}</div>`;
+  }
+
+  _askMaint(key) {
+    const hass = this._hass;
+    const m = hass.states[this._e.maint]?.attributes?.items?.find((x) => x.key === key);
+    if (!m) return;
+    const field = (id, label, v) => (id ? `<label class="dfield"><span>${esc(tr(hass, label))}</span><input type="number" min="0" step="1" inputmode="numeric" data-entity="${esc(id)}" value="${esc(v ?? 0)}"></label>` : "");
+    this._openDialog(`<form data-form="maint"><div class="dtitle">${esc(m.name)}</div>
+      ${field(m.entity, "hoursInt", m.interval)}${field(m.entity_months, "monthsInt", m.months)}
+      <div class="fsub">${esc(tr(hass, "zeroOff"))}</div>
+      <div class="actions"><button type="button" class="act plain" data-dlg="close">${esc(tr(hass, "close"))}</button>
+      <button class="act">${esc(tr(hass, "save"))}</button></div></form>`);
   }
 
   /* Loaded spool: tapping the row opens the selection */
@@ -567,7 +943,10 @@ class MoonrakerPrinterCard extends HTMLElement {
         </div>`;
       })
       .join("");
-    return `<div class="section"><div class="stitle">${esc(tr(hass, "temps"))}${this._lockBtn()}</div>${rows}</div>`;
+    const list = Array.isArray(this._config.presets) ? this._config.presets : [];
+    const presets = `<div class="presets">${list.map((x, i) => `<button class="chip" data-preset="${i}" ${off}>${esc(x.name)} ${esc(x.nozzle)}/${esc(x.bed)}</button>`).join("")}
+      <button class="chip" data-preset="off" ${off}><ha-icon icon="mdi:snowflake"></ha-icon>${esc(tr(hass, "cooldown"))}</button></div>`;
+    return `<div class="section"><div class="stitle">${esc(tr(hass, "temps"))}${this._lockBtn()}</div>${rows}${presets}</div>`;
   }
 
   _renderControls(e) {
@@ -616,8 +995,34 @@ class MoonrakerPrinterCard extends HTMLElement {
       <div class="grid four">${items.map(([k, val]) => `<div><span>${esc(k)}</span><b>${esc(val)}</b></div>`).join("")}</div></div>`;
   }
 
+  /* Presets heat the nozzle and the main bed; "off" clears every heater */
+  _heat(key) {
+    const set = (id, v) => {
+      const max = num(this._hass.states[id]?.attributes?.max) ?? 300;
+      this._hass.callService("number", "set_value", { entity_id: id, value: Math.min(max, Math.max(0, v)) });
+    };
+    if (key === "off") return this._e.heaters.forEach((h) => set(h.target, 0));
+    const p = this._config.presets[Number(key)];
+    for (const h of this._e.heaters) {
+      const v = h.base === "extruder" ? num(p?.nozzle) : h.base === "bed" ? num(p?.bed) : null;
+      if (v !== null) set(h.target, v);
+    }
+  }
+
+  _togglePower() {
+    const hass = this._hass;
+    const id = this._e.power;
+    const on = hassState(hass, id) === "on";
+    if (on) {
+      if (this._busy()) return alert(tr(hass, "powerBusy"));
+      const hot = this._e.heaters.some((h) => h.base.startsWith("extruder") && (num(hassState(hass, h.temp)) ?? 0) > 50);
+      if (!confirm(tr(hass, hot ? "powerHot" : "powerOff"))) return;
+    }
+    hass.callService("homeassistant", on ? "turn_off" : "turn_on", { entity_id: id });
+  }
+
   _onClick(ev) {
-    const el = ev.composedPath().find((n) => n.dataset && (n.dataset.press || n.dataset.toggle || n.dataset.step || n.dataset.more || n.dataset.lockmore || n.dataset.lock || n.dataset.done));
+    const el = ev.composedPath().find((n) => n.dataset && CLICKS.some((k) => n.dataset[k]));
     if (!el) return;
     const hass = this._hass;
     const d = el.dataset;
@@ -627,10 +1032,26 @@ class MoonrakerPrinterCard extends HTMLElement {
       this._update(true);
       return;
     }
-    if (d.step || d.lockmore) {
+    if (d.tab) {
+      this._tab = d.tab;
+      this._update(true);
+      return;
+    }
+    if (d.files) {
+      if (d.files === "more") this._files.shown += FILES_STEP;
+      else this._loadFiles();
+      this._renderExtra(true);
+      return;
+    }
+    if (d.print) return this._askPrint(this._files.list[Number(d.print)]);
+    if (d.dlg) return d.dlg === "print" ? this._startPrint() : this._closeDialog();
+    if (d.maintcfg) return this._askMaint(d.maintcfg);
+    if (d.power) return this._togglePower();
+    if (d.step || d.lockmore || d.preset) {
       if (this._locked()) return;
       if (this._busy()) this._unlock(); // using a control extends the unlocked time
     }
+    if (d.preset) return this._heat(d.preset);
     if (d.done) {
       const script = hass.states[this._e.maint]?.attributes?.done_script;
       if (!script || !confirm(`${d.label}: ${tr(hass, "confirmDone")}`)) return;
@@ -638,6 +1059,7 @@ class MoonrakerPrinterCard extends HTMLElement {
     } else if (d.press) {
       if (d.press === this._e.homeBtn && this._config.lock_while_printing !== false && this._busy()) return;
       if (d.confirm === "cancel" && !confirm(tr(hass, "confirmCancel"))) return;
+      if ((d.confirm === "fw" || d.confirm === "shutdown") && (this._busy() || !confirm(tr(hass, d.confirm === "fw" ? "confirmFw" : "confirmShutdown")))) return;
       if (d.confirm === "estop" && !confirm(tr(hass, "confirmEstop"))) return;
       hass.callService("button", "press", { entity_id: d.press });
     } else if (d.toggle) {
@@ -704,6 +1126,47 @@ ha-card { overflow: hidden; }
 .hname { flex: 1; min-width: 0; }
 .hname.bad { color: var(--warning-color, #ff9800); }
 .spool { cursor: pointer; }
+.tabs { display: flex; border-top: 1px solid var(--divider-color); border-bottom: 1px solid var(--divider-color); }
+.tab { flex: 1; min-width: 0; position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px; border: 0;
+  border-bottom: 2px solid transparent; background: none; color: var(--secondary-text-color); font: inherit; font-size: .78em; cursor: pointer; --mdc-icon-size: 22px; }
+.tab.sel { color: var(--primary-color); border-bottom-color: var(--primary-color); }
+.badge { position: absolute; top: 4px; left: calc(50% + 8px); min-width: 16px; line-height: 16px; border-radius: 8px; font-style: normal; font-size: 11px;
+  background: var(--error-color, #f44336); color: #fff; }
+.tabs ~ #body .section:first-child, #cam:empty ~ #body .section:first-child { border-top: 0; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.chip.good { color: var(--success-color, #4caf50); border-color: currentColor; }
+.actions.first { margin-top: 0; }
+.act.plain { background: var(--secondary-background-color); color: var(--primary-text-color); }
+.act.ghost { background: none; border: 1px solid var(--error-color, #f44336); color: var(--error-color, #f44336); }
+.note, .fsub { color: var(--secondary-text-color); font-size: .88em; }
+.frow { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--divider-color); }
+.stitle + .frow { border-top: 0; }
+.fmain { flex: 1; min-width: 0; }
+.grid.sys { grid-template-columns: repeat(2, 1fr); margin-top: 0; }
+.grid.sys div { cursor: pointer; }
+.con { display: flex; gap: 8px; margin-bottom: 6px; }
+.con .act { flex: none; }
+.con input, .dfield input { flex: 1; min-width: 0; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--divider-color); font: inherit; font-size: 16px;
+  background: var(--secondary-background-color); color: var(--primary-text-color); }
+dialog { width: min(420px, calc(100vw - 32px)); box-sizing: border-box; border: 0; border-radius: 16px; padding: 20px; background: var(--card-background-color, #fff); color: var(--primary-text-color); }
+dialog::backdrop { background: rgba(0, 0, 0, .5); }
+.dtitle { font-size: 1.15em; font-weight: 500; margin-bottom: 8px; }
+.dfile { overflow-wrap: anywhere; margin-bottom: 4px; }
+.dwarn { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--warning-color, #ff9800); }
+.dfield { display: flex; align-items: center; gap: 12px; margin: 10px 0; }
+.dfield span { flex: 1; }
+.dfield input { flex: none; width: 90px; }
+#chart svg { display: block; width: 100%; touch-action: pan-y; }
+#chart text { font-size: 9px; fill: var(--secondary-text-color); }
+.gl { stroke: var(--divider-color); stroke-width: 1; }
+.cross { stroke: var(--secondary-text-color); stroke-width: 1; }
+.ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke: var(--c); }
+.key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; background: var(--c); }
+.s1 { --c: #eb6834; } .s2 { --c: #2a78d6; } .s3 { --c: #1baf7a; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: .88em; }
+.legend .lt { margin-left: auto; color: var(--secondary-text-color); }
+.mtap { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
+.mtap.link { cursor: pointer; }
 .stitle { display: flex; align-items: center; justify-content: space-between; min-height: 30px; }
 .lock { font-size: 1em; text-transform: none; letter-spacing: 0; --mdc-icon-size: 18px; }
 .lock.open { color: var(--warning-color, #ff9800); border-color: currentColor; }
@@ -747,6 +1210,8 @@ class MoonrakerPrinterCardEditor extends HTMLElement {
       { name: "camera", selector: { entity: { domain: "camera" } } },
       { name: "spool_entity", selector: { entity: { domain: "input_select" } } },
       { name: "maintenance_entity", selector: { entity: { domain: "sensor" } } },
+      { name: "power_entity", selector: { entity: { domain: "switch" } } },
+      { name: "layout", selector: { select: { mode: "dropdown", options: ["tabs", "list"] } } },
       {
         type: "grid",
         name: "",
@@ -778,6 +1243,8 @@ class MoonrakerPrinterCardEditor extends HTMLElement {
           camera: tr(this._hass, "edCamera"),
           spool_entity: tr(this._hass, "edSpool"),
           maintenance_entity: tr(this._hass, "edMaint"),
+          power_entity: tr(this._hass, "edPower"),
+          layout: tr(this._hass, "edLayout"),
           lock_while_printing: tr(this._hass, "edLock"),
           unlock_seconds: tr(this._hass, "edUnlock"),
           camera_rotation: tr(this._hass, "edRotate"),
@@ -802,7 +1269,7 @@ class MoonrakerPrinterCardEditor extends HTMLElement {
     this._form.schema = this._schema();
     this._form.data = {
       camera_rotation: "0", camera_mirror: false, show_camera: true, camera_live: true,
-      show_temperatures: true, show_controls: true, show_stats: true, lock_while_printing: true, unlock_seconds: 60,
+      show_temperatures: true, show_controls: true, show_stats: true, lock_while_printing: true, unlock_seconds: 60, layout: "tabs",
       ...this._config,
       ...(this._config.camera_rotation !== undefined ? { camera_rotation: String(this._config.camera_rotation) } : {}),
     };

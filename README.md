@@ -14,6 +14,17 @@ Drucker-Gerät aus, die Karte findet alle Entitäten selbst.
 Entstanden für einen Elegoo Neptune 4 Pro, funktioniert aber mit jedem Drucker,
 den die Moonraker-Integration anlegt.
 
+## Dank
+
+Vorbild für viele Funktionen ist die [Snapmaker U1 Card](https://github.com/Ironoxx/ha-snapmaker-u1-card) von
+[Ironoxx](https://github.com/Ironoxx), zum Beispiel für die Reiter, die Sperre während des Drucks und den Wartungsplaner.
+Danke dafür! Wer einen Snapmaker U1 hat, ist dort richtig, beide Karten arbeiten bei den Spulen zusammen.
+
+Danke auch an die Projekte, auf denen diese Karte aufbaut: die
+[Moonraker-Integration](https://github.com/marcolivierarsenault/moonraker-home-assistant),
+[Spoolman](https://github.com/Donkie/Spoolman) und die
+[Spoolman-Integration](https://github.com/Disane87/spoolman-homeassistant).
+
 ## Funktionen
 
 - Status, Lichtschalter (`output_pin …light…`) und Filamentsensor im Kopf
@@ -166,17 +177,6 @@ In OrcaSlicer unter *Druckereinstellungen → Machine G-code*:
 - Layer change G-code: `SET_PRINT_STATS_INFO CURRENT_LAYER={layer_num + 1}`
 
 Ohne diese Angaben zeigt die Karte die aktuelle Z-Höhe.
-
-## Dank
-
-Vorbild für viele Funktionen ist die [Snapmaker U1 Card](https://github.com/Ironoxx/ha-snapmaker-u1-card) von
-[Ironoxx](https://github.com/Ironoxx), zum Beispiel für die Reiter, die Sperre während des Drucks und den Wartungsplaner.
-Danke dafür! Wer einen Snapmaker U1 hat, ist dort richtig, beide Karten arbeiten bei den Spulen zusammen.
-
-Danke auch an die Projekte, auf denen diese Karte aufbaut: die
-[Moonraker-Integration](https://github.com/marcolivierarsenault/moonraker-home-assistant),
-[Spoolman](https://github.com/Donkie/Spoolman) und die
-[Spoolman-Integration](https://github.com/Disane87/spoolman-homeassistant).
 
 ## Releases
 

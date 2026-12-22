@@ -41,6 +41,7 @@ Thanks also to the projects this card builds on: the
 - Part fan, speed factor, home, emergency stop (with confirmation)
 - Loaded spool from [Spoolman](https://github.com/Donkie/Spoolman) with colour and remaining weight, tapping opens the selection
 - Load and unload spools with their QR label, also for the Snapmaker U1
+- Print spool labels: a card with search and multiple selection, plus a button on every spool of the Spoolman integration
 - Lock while printing: temperatures, fan and speed only after tapping the lock, home not at all.
   Pause, cancel and emergency stop always work (cancel and emergency stop with confirmation).
 - Maintenance planner by print hours and months, with due items and *Done*
@@ -138,6 +139,28 @@ title: Spools   # optional
 
 Location and archiving need the Spoolman integration. Cards have no official access to the scanner of the app. If an
 update changes that, the list still works.
+
+### Printing spool labels
+
+A script of your own does the printing, so printer and layout are up to you. Choose it under *Settings → Devices &
+services → Moonraker Printer Card → Configure → Camera, notifications and labels*; with several printers, one of them is
+enough. Then there are three ways:
+
+- The *Spool Label Card*: search, sort by newest or number, tick several spools, print. “Without label” selects all
+  whose label has not been printed with these buttons yet. After an error it stops and the rest stays selected.
+  The page has to stay open meanwhile.
+- The button *Print label #5* on the device page of every spool in the
+  [Spoolman integration](https://github.com/Disane87/spoolman-homeassistant). New spools get it automatically.
+- *Print label* in the dialog after scanning or choosing a spool.
+
+```yaml
+type: custom:moonraker-spool-label-card
+title: Spool labels   # optional
+```
+
+The script receives the spool number as `spool_id` (or `spule`, which is the same). There is an example in
+[docs/examples.en.md](docs/examples.en.md#script-for-printing-labels). If the script ends with `stop`, the label still
+counts as printed; only errors of an action are reported.
 
 ### Several printers: each spool in only one place
 

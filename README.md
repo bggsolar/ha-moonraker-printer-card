@@ -43,6 +43,7 @@ Danke auch an die Projekte, auf denen diese Karte aufbaut: die
 - Bauteillüfter, Geschwindigkeitsfaktor, Home, Not-Aus (mit Rückfrage)
 - Eingelegte Spule aus [Spoolman](https://github.com/Donkie/Spoolman) mit Farbe und Restgewicht, Antippen öffnet die Auswahl
 - Spulen per QR-Etikett ein- und ausbuchen, auch für den Snapmaker U1
+- Spulenetiketten drucken: eigene Karte mit Suche und Mehrfachauswahl, dazu ein Knopf an jeder Spule der Spoolman-Integration
 - Sperre während des Drucks: Temperaturen, Lüfter und Geschwindigkeit erst nach Antippen des Schlosses, Home gar nicht.
   Pause, Abbrechen und Not-Aus bleiben immer bedienbar (mit Rückfrage bei Abbrechen und Not-Aus).
 - Wartungsplaner nach Druckstunden und Monaten, mit Fälligkeit und „Erledigt“
@@ -138,6 +139,28 @@ title: Spulen   # optional
 
 Lagerort und Archivieren brauchen die Spoolman-Integration. Für Karten gibt es keinen offiziellen Zugang zum Scanner
 der App. Sollte ein Update das ändern, bleibt die Auswahl aus der Liste.
+
+### Spulenetiketten drucken
+
+Den Druck übernimmt ein eigenes Skript, damit Drucker und Layout frei bleiben. Wähle es unter *Einstellungen → Geräte &
+Dienste → Moonraker Printer Card → Konfigurieren → Kamera, Push-Nachrichten und Etiketten*, bei mehreren Druckern reicht
+einer. Danach gibt es drei Wege:
+
+- Die Karte *Spool Label Card*: suchen, nach Neueste oder Nummer sortieren, mehrere Spulen ankreuzen, drucken.
+  „Ohne Etikett“ wählt alle, deren Etikett noch nicht über diese Knöpfe gedruckt wurde. Bei einem Fehler hält sie an,
+  der Rest bleibt ausgewählt. Die Seite muss dabei offen bleiben.
+- Den Knopf *Etikett #5 drucken* auf der Geräteseite jeder Spule in der
+  [Spoolman-Integration](https://github.com/Disane87/spoolman-homeassistant). Neue Spulen bekommen ihn automatisch.
+- *Etikett drucken* im Dialog nach dem Scannen oder Auswählen einer Spule.
+
+```yaml
+type: custom:moonraker-spool-label-card
+title: Spulenetiketten   # optional
+```
+
+Das Skript bekommt die Spulennummer als `spool_id` (gleichbedeutend: `spule`). Ein Beispiel steht in
+[docs/examples.md](docs/examples.md#skript-für-den-etikettendruck). Bricht das Skript mit `stop` ab, gilt das Etikett
+trotzdem als gedruckt, nur Fehler einer Aktion werden gemeldet.
 
 ### Mehrere Drucker: jede Spule nur an einem Platz
 

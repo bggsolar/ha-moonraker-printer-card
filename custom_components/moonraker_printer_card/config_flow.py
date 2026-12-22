@@ -16,7 +16,15 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import selector
 
-from .const import CONF_CAMERA, CONF_EVENTS, CONF_NOTIFY, DOMAIN, EVENTS, MAINTENANCE
+from .const import (
+    CONF_CAMERA,
+    CONF_EVENTS,
+    CONF_LABEL_SCRIPT,
+    CONF_NOTIFY,
+    DOMAIN,
+    EVENTS,
+    MAINTENANCE,
+)
 from .printer import printer_prefix
 
 
@@ -46,6 +54,7 @@ def _schema(hass: HomeAssistant) -> vol.Schema:
         vol.Optional(CONF_EVENTS, default=EVENTS): selector.SelectSelector(selector.SelectSelectorConfig(
             options=EVENTS, multiple=True, translation_key="events", mode=selector.SelectSelectorMode.LIST,
         )),
+        vol.Optional(CONF_LABEL_SCRIPT): selector.EntitySelector(selector.EntitySelectorConfig(domain="script")),
     })
 
 

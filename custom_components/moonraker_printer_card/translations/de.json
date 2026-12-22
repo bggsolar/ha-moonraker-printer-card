@@ -9,15 +9,17 @@
         }
       },
       "settings": {
-        "title": "Kamera und Push-Nachrichten",
-        "description": "Beides ist freiwillig und lässt sich später ändern.",
+        "title": "Kamera, Push-Nachrichten und Etiketten",
+        "description": "Alles ist freiwillig und lässt sich später ändern.",
         "data": {
           "camera": "Kamera für das Bild in der Nachricht",
           "notify": "Handys",
-          "events": "Benachrichtigen bei"
+          "events": "Benachrichtigen bei",
+          "label_script": "Skript, das ein Spulenetikett druckt"
         },
         "data_description": {
-          "notify": "Ohne Auswahl erscheinen Rückfragen zur Spule und fällige Wartungen nur in Home Assistant."
+          "notify": "Ohne Auswahl erscheinen Rückfragen zur Spule und fällige Wartungen nur in Home Assistant.",
+          "label_script": "Jede Spule der Spoolman-Integration bekommt damit einen Knopf „Etikett drucken“. Das Skript erhält die Spulennummer als spool_id. Bei mehreren Druckern reicht die Angabe bei einem."
         }
       }
     },
@@ -34,20 +36,22 @@
       "init": {
         "title": "Einstellungen",
         "menu_options": {
-          "settings": "Kamera und Push-Nachrichten",
+          "settings": "Kamera, Push-Nachrichten und Etiketten",
           "maintenance": "Wartungsintervalle"
         }
       },
       "settings": {
-        "title": "Kamera und Push-Nachrichten",
-        "description": "Beides ist freiwillig und lässt sich später ändern.",
+        "title": "Kamera, Push-Nachrichten und Etiketten",
+        "description": "Alles ist freiwillig und lässt sich später ändern.",
         "data": {
           "camera": "Kamera für das Bild in der Nachricht",
           "notify": "Handys",
-          "events": "Benachrichtigen bei"
+          "events": "Benachrichtigen bei",
+          "label_script": "Skript, das ein Spulenetikett druckt"
         },
         "data_description": {
-          "notify": "Ohne Auswahl erscheinen Rückfragen zur Spule und fällige Wartungen nur in Home Assistant."
+          "notify": "Ohne Auswahl erscheinen Rückfragen zur Spule und fällige Wartungen nur in Home Assistant.",
+          "label_script": "Jede Spule der Spoolman-Integration bekommt damit einen Knopf „Etikett drucken“. Das Skript erhält die Spulennummer als spool_id. Bei mehreren Druckern reicht die Angabe bei einem."
         }
       },
       "maintenance": {
@@ -84,6 +88,11 @@
     }
   },
   "entity": {
+    "button": {
+      "label": {
+        "name": "Etikett #{spool} drucken"
+      }
+    },
     "select": {
       "spool": {
         "name": "Spule"
@@ -104,6 +113,9 @@
     },
     "spool_in_use": {
       "message": "Spule #{spool} wird gerade auf {place} gedruckt. Das geht erst nach dem Druck."
+    },
+    "no_label_script": {
+      "message": "Das Skript {script} für den Etikettendruck gibt es nicht."
     }
   },
   "issues": {

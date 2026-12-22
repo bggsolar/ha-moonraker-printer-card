@@ -6,7 +6,7 @@
  * MIT License
  */
 
-const CARD_VERSION = "0.4.0";
+const CARD_VERSION = "0.5.0";
 
 const T = {
   de: {
@@ -26,11 +26,11 @@ const T = {
     edName: "Name", edCamera: "Kamera", edRotate: "Kamera drehen", edFlip: "Kamera spiegeln",
     edShowCam: "Kamera anzeigen", edShowStats: "Statistik anzeigen", edShowControls: "Steuerung anzeigen",
     edShowTemps: "Temperaturen anzeigen", edLive: "Live-Video statt Standbild", edRefresh: "Standbild-Intervall",
-    spool: "Spule", noSpool: "Keine Spule gewählt", remaining: "Rest", edSpool: "Spulenauswahl (input_select, Spoolman)",
+    spool: "Spule", noSpool: "Keine Spule gewählt", remaining: "Rest",
     locked: "Gesperrt", unlocked: "Entsperrt", unlockHint: "Während des Drucks gesperrt. Zum Entsperren antippen.",
     homeLocked: "Referenzfahrt ist während des Drucks gesperrt.",
     maint: "Wartung", due: "fällig", inHours: "in", done: "Erledigt", confirmDone: "Als erledigt eintragen?",
-    edLock: "Regler während des Drucks sperren", edUnlock: "Entsperrt bleiben für", edMaint: "Wartungssensor",
+    edLock: "Regler während des Drucks sperren", edUnlock: "Entsperrt bleiben für",
     tabOverview: "Übersicht", tabControl: "Steuerung", tabFiles: "Dateien", tabSystem: "System",
     cooldown: "Abkühlen", history: "Temperaturverlauf, letzte Stunde", noHistory: "Noch keine Verlaufsdaten.",
     console: "G-Code", send: "Senden", sent: "gesendet", failed: "Fehler", consoleLocked: "Während des Drucks gesperrt.",
@@ -61,11 +61,11 @@ const T = {
     edName: "Name", edCamera: "Camera", edRotate: "Rotate camera", edFlip: "Mirror camera",
     edShowCam: "Show camera", edShowStats: "Show statistics", edShowControls: "Show controls",
     edShowTemps: "Show temperatures", edLive: "Live video instead of snapshots", edRefresh: "Snapshot interval",
-    spool: "Spool", noSpool: "No spool selected", remaining: "Left", edSpool: "Spool selection (input_select, Spoolman)",
+    spool: "Spool", noSpool: "No spool selected", remaining: "Left",
     locked: "Locked", unlocked: "Unlocked", unlockHint: "Locked while printing. Tap to unlock.",
     homeLocked: "Homing is locked while printing.",
     maint: "Maintenance", due: "due", inHours: "in", done: "Done", confirmDone: "Mark as done?",
-    edLock: "Lock controls while printing", edUnlock: "Stay unlocked for", edMaint: "Maintenance sensor",
+    edLock: "Lock controls while printing", edUnlock: "Stay unlocked for",
     tabOverview: "Overview", tabControl: "Control", tabFiles: "Files", tabSystem: "System",
     cooldown: "Cool down", history: "Temperatures, last hour", noHistory: "No history yet.",
     console: "G-code", send: "Send", sent: "sent", failed: "Error", consoleLocked: "Locked while printing.",
@@ -128,6 +128,11 @@ function resolveEntities(hass, prefix, config) {
   const all = Object.keys(hass.states).filter((id) => id.split(".")[1]?.startsWith(p + "_"));
   const suffix = (id) => id.split(".")[1].slice(p.length + 1);
 
+  // Spool selection and maintenance come from the integration that ships this card
+  const own = (domain) => Object.keys(hass.states).find((id) =>
+    id.startsWith(`${domain}.`) && hass.states[id].attributes.printer_prefix === p) || null;
+  const spoolSelect = own("select");
+
   // Heaters: every "<x>_temperature" sensor that has a matching "number.<x>_target"
   const heaters = [];
   for (const id of all) {
@@ -174,13 +179,13 @@ function resolveEntities(hass, prefix, config) {
     totalTime: pick(`sensor.${p}_totals_print_time`),
     totalFilament: pick(`sensor.${p}_totals_filament_used`),
     longest: pick(`sensor.${p}_longest_print`),
-    maint: pick(config.maintenance_entity),
+    maint: own("sensor"),
     power: pick(config.power_entity),
     fwBtn: pick(`button.${p}_firmware_restart`),
     shutdownBtn: pick(`button.${p}_host_shutdown`),
     system: all.filter((id) => id.startsWith("sensor.") && /_(system_load|memory_used|load|temp)$/.test(id)).sort(),
-    spoolSelect: pick(config.spool_entity),
-    spool: spoolSensor(hass, config.spool_entity),
+    spoolSelect,
+    spool: spoolSensor(hass, spoolSelect),
   };
 }
 
@@ -544,10 +549,8 @@ class MoonrakerPrinterCard extends HTMLElement {
       this._draft = "";
       this._gcode(cmd);
     } else if (kind === "maint") {
-      for (const inp of ev.target.querySelectorAll("input[data-entity]")) {
-        const v = num(inp.value);
-        if (v !== null && v >= 0) this._hass.callService("input_number", "set_value", { entity_id: inp.dataset.entity, value: v });
-      }
+      const value = (key) => Math.max(0, Math.round(num(ev.target.querySelector(`[data-field=${key}]`).value) || 0));
+      this._maintCall("set_maintenance_interval", ev.target.dataset.item, { hours: value("hours"), months: value("months") });
       this._closeDialog();
     }
   }
@@ -860,9 +863,8 @@ class MoonrakerPrinterCard extends HTMLElement {
       <ha-icon icon="${locked ? "mdi:lock" : "mdi:lock-open-variant"}"></ha-icon>${esc(tr(hass, locked ? "locked" : "unlocked"))}</button>`;
   }
 
-  /* Maintenance sensor: state = number of due items, attribute items =
-     [{key, name, interval, since, months, since_days, due, entity, entity_months}]. The entities (optional)
-     hold the intervals in print hours and months; tapping the row opens them. */
+  /* Maintenance sensor of the integration: attribute items =
+     [{key, name, interval, since, months, since_days, due}]; tapping a row opens the intervals */
   _renderMaint(e) {
     const hass = this._hass;
     const a = hass.states[e.maint]?.attributes;
@@ -882,8 +884,8 @@ class MoonrakerPrinterCard extends HTMLElement {
           : `${fmt(hass, Math.max(0, Math.ceil(every - since)))} h`;
         const text = m.due ? tr(hass, "due") : `${tr(hass, "inHours")} ${rest}`;
         return `<div class="maint ${m.due ? "due" : pct >= 80 ? "soon" : ""}">
-          <div class="mrow"><div class="mtap ${m.entity ? "link" : ""}" ${m.entity ? `data-maintcfg="${esc(m.key)}"` : ""}><div class="hname">${esc(m.name)}</div><div class="mval">${esc(text)}</div></div>
-            ${a.done_script ? `<button class="mdone" data-done="${esc(m.key)}" data-label="${esc(m.name)}" title="${esc(tr(hass, "done"))}"><ha-icon icon="mdi:check"></ha-icon></button>` : ""}</div>
+          <div class="mrow"><div class="mtap" data-maintcfg="${esc(m.key)}"><div class="hname">${esc(m.name)}</div><div class="mval">${esc(text)}</div></div>
+            <button class="mdone" data-done="${esc(m.key)}" data-label="${esc(m.name)}" title="${esc(tr(hass, "done"))}"><ha-icon icon="mdi:check"></ha-icon></button></div>
           <div class="bar thin"><div style="width:${pct}%"></div></div>
         </div>`;
       })
@@ -891,13 +893,18 @@ class MoonrakerPrinterCard extends HTMLElement {
     return `<div class="section"><div class="stitle">${esc(tr(hass, "maint"))}</div>${rows}</div>`;
   }
 
+  _maintCall(action, item, extra = {}) {
+    const entry = this._hass.states[this._e.maint]?.attributes?.config_entry_id;
+    if (entry) this._hass.callService("moonraker_printer_card", action, { config_entry_id: entry, item, ...extra });
+  }
+
   _askMaint(key) {
     const hass = this._hass;
     const m = hass.states[this._e.maint]?.attributes?.items?.find((x) => x.key === key);
     if (!m) return;
-    const field = (id, label, v) => (id ? `<label class="dfield"><span>${esc(tr(hass, label))}</span><input type="number" min="0" step="1" inputmode="numeric" data-entity="${esc(id)}" value="${esc(v ?? 0)}"></label>` : "");
-    this._openDialog(`<form data-form="maint"><div class="dtitle">${esc(m.name)}</div>
-      ${field(m.entity, "hoursInt", m.interval)}${field(m.entity_months, "monthsInt", m.months)}
+    const field = (key, label, v) => `<label class="dfield"><span>${esc(tr(hass, label))}</span><input type="number" min="0" step="1" inputmode="numeric" data-field="${key}" value="${esc(v ?? 0)}"></label>`;
+    this._openDialog(`<form data-form="maint" data-item="${esc(m.key)}"><div class="dtitle">${esc(m.name)}</div>
+      ${field("hours", "hoursInt", m.interval)}${field("months", "monthsInt", m.months)}
       <div class="fsub">${esc(tr(hass, "zeroOff"))}</div>
       <div class="actions"><button type="button" class="act plain" data-dlg="close">${esc(tr(hass, "close"))}</button>
       <button class="act">${esc(tr(hass, "save"))}</button></div></form>`);
@@ -1053,9 +1060,8 @@ class MoonrakerPrinterCard extends HTMLElement {
     }
     if (d.preset) return this._heat(d.preset);
     if (d.done) {
-      const script = hass.states[this._e.maint]?.attributes?.done_script;
-      if (!script || !confirm(`${d.label}: ${tr(hass, "confirmDone")}`)) return;
-      hass.callService("script", "turn_on", { entity_id: script, variables: { item: d.done } });
+      if (!confirm(`${d.label}: ${tr(hass, "confirmDone")}`)) return;
+      this._maintCall("maintenance_done", d.done);
     } else if (d.press) {
       if (d.press === this._e.homeBtn && this._config.lock_while_printing !== false && this._busy()) return;
       if (d.confirm === "cancel" && !confirm(tr(hass, "confirmCancel"))) return;
@@ -1165,8 +1171,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .5); }
 .s1 { --c: #eb6834; } .s2 { --c: #2a78d6; } .s3 { --c: #1baf7a; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: .88em; }
 .legend .lt { margin-left: auto; color: var(--secondary-text-color); }
-.mtap { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
-.mtap.link { cursor: pointer; }
+.mtap { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; cursor: pointer; }
 .stitle { display: flex; align-items: center; justify-content: space-between; min-height: 30px; }
 .lock { font-size: 1em; text-transform: none; letter-spacing: 0; --mdc-icon-size: 18px; }
 .lock.open { color: var(--warning-color, #ff9800); border-color: currentColor; }
@@ -1208,8 +1213,6 @@ class MoonrakerPrinterCardEditor extends HTMLElement {
       { name: "prefix", selector: { text: {} } },
       { name: "name", selector: { text: {} } },
       { name: "camera", selector: { entity: { domain: "camera" } } },
-      { name: "spool_entity", selector: { entity: { domain: "input_select" } } },
-      { name: "maintenance_entity", selector: { entity: { domain: "sensor" } } },
       { name: "power_entity", selector: { entity: { domain: "switch" } } },
       { name: "layout", selector: { select: { mode: "dropdown", options: ["tabs", "list"] } } },
       {
@@ -1241,8 +1244,6 @@ class MoonrakerPrinterCardEditor extends HTMLElement {
           prefix: tr(this._hass, "edPrefix"),
           name: tr(this._hass, "edName"),
           camera: tr(this._hass, "edCamera"),
-          spool_entity: tr(this._hass, "edSpool"),
-          maintenance_entity: tr(this._hass, "edMaint"),
           power_entity: tr(this._hass, "edPower"),
           layout: tr(this._hass, "edLayout"),
           lock_while_printing: tr(this._hass, "edLock"),
@@ -1276,8 +1277,11 @@ class MoonrakerPrinterCardEditor extends HTMLElement {
   }
 }
 
-customElements.define("moonraker-printer-card", MoonrakerPrinterCard);
-customElements.define("moonraker-printer-card-editor", MoonrakerPrinterCardEditor);
+/* A copy from before 0.5.0 may still be registered as a dashboard resource */
+if (!customElements.get("moonraker-printer-card")) {
+  customElements.define("moonraker-printer-card", MoonrakerPrinterCard);
+  customElements.define("moonraker-printer-card-editor", MoonrakerPrinterCardEditor);
+}
 
 window.customCards = window.customCards || [];
 window.customCards.push({

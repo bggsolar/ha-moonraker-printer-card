@@ -1,0 +1,14 @@
+{
+  "domain": "moonraker_printer_card",
+  "name": "Moonraker Printer Card",
+  "after_dependencies": ["mobile_app", "moonraker", "spoolman"],
+  "codeowners": ["@bggsolar"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http", "lovelace"],
+  "documentation": "https://github.com/bggsolar/ha-moonraker-printer-card",
+  "integration_type": "device",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/bggsolar/ha-moonraker-printer-card/issues",
+  "requirements": [],
+  "version": "0.5.0"
+}

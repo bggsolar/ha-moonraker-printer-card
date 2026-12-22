@@ -1,0 +1,24 @@
+maintenance_done:
+  fields:
+    config_entry_id: &entry
+      required: true
+      selector:
+        config_entry:
+          integration: moonraker_printer_card
+    item: &item
+      required: true
+      selector:
+        select:
+          options: [plate, nozzle, axes, z_screws, belts]
+set_maintenance_interval:
+  fields:
+    config_entry_id: *entry
+    item: *item
+    hours: &number
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 100000
+          mode: box
+    months: *number

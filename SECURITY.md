@@ -13,7 +13,7 @@ You will get an answer within a few days.
 ## Design notes
 
 - The card is a single JavaScript file without dependencies and loads nothing from external hosts.
-- It only talks to Home Assistant through the frontend's own connection (`hass.callService`);
-  it never contacts the printer directly.
+- The card only talks to Home Assistant through the frontend's own connection (`hass.callService`);
+  neither the card nor the integration contacts the printer or Spoolman directly, only through their Home Assistant integrations.
 - All text that comes from entity states (file names, friendly names) is HTML-escaped before rendering.
 - The repository contains no secrets, tokens or personal data.

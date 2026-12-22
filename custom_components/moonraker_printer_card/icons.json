@@ -1,0 +1,10 @@
+{
+  "entity": {
+    "select": { "spool": { "default": "mdi:printer-3d-nozzle" } },
+    "sensor": { "maintenance": { "default": "mdi:wrench-clock" } }
+  },
+  "services": {
+    "maintenance_done": { "service": "mdi:wrench-check" },
+    "set_maintenance_interval": { "service": "mdi:calendar-clock" }
+  }
+}

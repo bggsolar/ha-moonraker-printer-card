@@ -19,19 +19,36 @@ jobs:
       # Actions are pinned to full commit SHAs; Dependabot keeps them current.
       - uses: hacs/action@d556e736723344f83838d08488c983a15381059a # 22.5.0
         with:
-          category: plugin
+          category: integration
           ignore: brands
 
-  syntax:
+  hassfest:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: JavaScript syntax check
-        run: node --check moonraker-printer-card.js
+      - uses: home-assistant/actions/hassfest@9e9565e68f5a70d874202871f4c4064d23814235 # master
+
+  syntax:
+    runs-on: ubuntu-latest
+    env:
+      CARD: custom_components/moonraker_printer_card/frontend/moonraker-printer-card.js
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Syntax check
+        run: |
+          node --check "$CARD"
+          python3 -m compileall -q custom_components
+      - name: Card and integration have the same version
+        run: |
+          card=$(grep -oP 'const CARD_VERSION = "\K[^"]+' "$CARD")
+          manifest=$(jq -r .version custom_components/moonraker_printer_card/manifest.json)
+          if [ "$card" != "$manifest" ]; then echo "Card $card, manifest $manifest" >&2; exit 1; fi
       - name: No external URLs loaded by the card
         run: |
-          if grep -nE "import\(|fetch\(|XMLHttpRequest|<script" moonraker-printer-card.js; then
+          if grep -nE "import\(|fetch\(|XMLHttpRequest|<script" "$CARD"; then
             echo "External loading found" >&2; exit 1
           fi

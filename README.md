@@ -15,6 +15,10 @@ den die Moonraker-Integration anlegt.
 ## Funktionen
 
 - Status, Lichtschalter (`output_pin …light…`) und Filamentsensor im Kopf
+- Vier Reiter: Übersicht, Steuerung, Dateien, System (oder alles untereinander mit `layout: list`)
+- Dateien auf dem Drucker mit Dauer, Gewicht und Material; Druckstart nach Rückfrage, mit Warnung bei falschem Material oder zu wenig Filament
+- Vorheizen per Knopf, Abkühlen, Temperaturverlauf der letzten Stunde, G-Code-Zeile
+- Systemwerte, Firmware-Neustart, Herunterfahren, optional Netzschalter
 - Kamera live oder als Standbild, **drehbar (0/90/180/270°) und spiegelbar**, ohne card-mod
 - Laufender Druck: Vorschaubild, Fortschrittsbalken, Datei, Schicht *x / y*
   (oder Z-Höhe, wenn der Slicer keine Schichtinfo liefert), Restzeit, Fertig-um-Uhrzeit,
@@ -67,6 +71,9 @@ camera_rotation: 180
 | `maintenance_entity` | – | Sensor mit Wartungspunkten, siehe [Wartung](#wartungsplaner) |
 | `lock_while_printing` | `true` | Regler und Home während des Drucks sperren |
 | `unlock_seconds` | `60` | So lange bleiben die Regler nach der letzten Bedienung entsperrt |
+| `layout` | `tabs` | `tabs` = Reiter, `list` = alles untereinander (ohne Dateien, Verlauf, G-Code und System) |
+| `presets` | PLA 210/60, PETG 240/70 | Vorheizen: Liste aus `name`, `nozzle`, `bed` (nur in YAML) |
+| `power_entity` | – | Schaltbare Steckdose; Ausschalten ist während des Drucks gesperrt |
 | `show_camera` | `true` | Kamera anzeigen |
 | `show_temperatures` | `true` | Temperaturen anzeigen |
 | `show_controls` | `true` | Lüfter, Geschwindigkeit, Home, Not-Aus anzeigen |
@@ -93,9 +100,16 @@ gewählten Spule, wird nachgefragt und erst nach der Antwort gebucht.
 ### Wartungsplaner
 
 [`examples/maintenance_package.yaml`](examples/maintenance_package.yaml) zählt die Druckstunden seit der
-letzten Wartung (Druckplatte, Düse, Achsen, Z-Spindeln, Riemen). Datei als
+letzten Wartung (Druckplatte, Düse, Achsen, Z-Spindeln, Riemen) und die Monate. Datei als
 `/config/packages/neptune_wartung.yaml` ablegen, HA neu starten und
-`maintenance_entity: sensor.neptune_wartung` eintragen. Die Intervalle stehen oben in der Datei.
+`maintenance_entity: sensor.neptune_wartung` eintragen. Druckstunden und Monate änderst du durch
+Antippen des Wartungspunkts in der Karte.
+
+### Push-Nachrichten
+
+[`examples/notifications_package.yaml`](examples/notifications_package.yaml) meldet fertige, pausierte und
+fehlgeschlagene Drucke mit Kamerabild, ein abgekühltes Bett und zu wenig Filament auf der Spule. Bei
+Pause gibt es Knöpfe zum Fortsetzen und Abbrechen.
 
 ### Schichtanzeige mit OrcaSlicer
 
@@ -120,7 +134,8 @@ Features: status, lights and filament sensor; camera (live or snapshots) that ca
 (or Z height), time left, finish time, elapsed time, filament and speed; pause / resume /
 cancel; all heaters (multiple bed zones and extruders) with target −/+; part fan,
 speed factor, home, emergency stop; controls locked while printing
-(tap the lock; homing stays blocked); optional maintenance planner (`maintenance_entity`); statistics; optional loaded spool from Spoolman (`spool_entity`), with a
+(tap the lock; homing stays blocked); optional maintenance planner (`maintenance_entity`); statistics; tabs with files (start a print after checks),
+preheat presets, temperature history, G-code line and system values; optional loaded spool from Spoolman (`spool_entity`), with a
 Home Assistant package in `examples/` that books the filament used. German and English.
 
 Install through HACS as a custom repository of type **Dashboard**, or copy

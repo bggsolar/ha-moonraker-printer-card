@@ -29,7 +29,8 @@ Danke auch an die Projekte, auf denen diese Karte aufbaut: die
 
 - Status, Lichtschalter (`output_pin …light…`) und Filamentsensor im Kopf
 - Vier Reiter: Übersicht, Steuerung, Dateien, System (oder alles untereinander mit `layout: list`)
-- Dateien auf dem Drucker mit Dauer, Gewicht und Material; Druckstart nach Rückfrage, mit Warnung bei falschem Material oder zu wenig Filament.
+- Dateien auf dem Drucker mit Dauer, Gewicht und Material; Druckstart erst, wenn du „Das Druckbett ist frei“ angehakt hast,
+  mit aktuellem Kamerabild und Warnung bei falschem Material oder zu wenig Filament.
   Kennt eine ältere Moonraker-Version den Slicer nicht (z. B. OrcaSlicer am Neptune 4), liest die Integration die Werte direkt aus der Druckdatei
 - Vorheizen per Knopf, Abkühlen, Temperaturverlauf der letzten Stunde, G-Code-Zeile
 - Systemwerte, Firmware-Neustart, Herunterfahren

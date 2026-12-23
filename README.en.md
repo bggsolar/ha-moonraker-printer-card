@@ -27,7 +27,8 @@ Thanks also to the projects this card builds on: the
 
 - Status, light switch (`output_pin …light…`) and filament sensor in the header
 - Four tabs: overview, control, files, system (or everything in one list with `layout: list`)
-- Files on the printer with duration, weight and material; a print starts after a confirmation, with a warning about the wrong material or too little filament.
+- Files on the printer with duration, weight and material; a print only starts once you tick “The print bed is clear”,
+  with a current camera picture and a warning about the wrong material or too little filament.
   If an older Moonraker does not know the slicer (e.g. OrcaSlicer on the Neptune 4), the integration reads the values from the print file
 - Preheat buttons, cool down, temperatures of the last hour, G-code line
 - System values, firmware restart, shutdown

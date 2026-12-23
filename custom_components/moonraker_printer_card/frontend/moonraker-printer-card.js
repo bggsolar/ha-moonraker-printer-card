@@ -6,7 +6,7 @@
  * MIT License
  */
 
-const CARD_VERSION = "0.9.1";
+const CARD_VERSION = "0.9.2";
 
 const T = {
   de: {
@@ -39,10 +39,10 @@ const T = {
     powerOff: "Drucker ausschalten?", powerBusy: "Während des Drucks nicht ausschaltbar.", powerHot: "Die Düse ist noch heiß. Trotzdem ausschalten?",
     isOff: "Der Drucker ist aus.", onWait: "Einschalten und warten", starting: "Wird eingeschaltet, wartet auf den Drucker …", thenPrint: "Danach startet:", noStart: "Druck nicht starten",
     stoppingPower: "Wird heruntergefahren und ausgeschaltet …", offWaiting: "Geht aus, sobald Düse und Bett unter {t} °C sind.", keepOn: "Anlassen", autoOff: "Nach dem Druck ausschalten",
-    bedFreeOn: "Bett ist frei, einschalten und drucken", bedFreeWait: "Bett ist frei, warten und drucken", savedFiles: "Der Drucker ist aus. Das ist die zuletzt geladene Liste.",
+    goOn: "Einschalten und drucken", goWait: "Warten und drucken", savedFiles: "Der Drucker ist aus. Das ist die zuletzt geladene Liste.",
     files: "Dateien", loading: "Wird geladen …", reload: "Aktualisieren", more: "Mehr anzeigen", noFiles: "Keine Dateien gefunden.",
     filesErr: "Dateien konnten nicht geladen werden. Ist der Drucker eingeschaltet?", print: "Drucken", close: "Schließen", save: "Speichern",
-    startPrint: "Druck starten?", bedFree: "Bett ist frei, drucken", duration: "Dauer", needs: "Filament", material: "Material",
+    startPrint: "Druck starten?", bedFree: "Das Druckbett ist frei", duration: "Dauer", needs: "Filament", material: "Material",
     warnNoSpool: "Es ist keine Spule gewählt.", warnMaterial: "Material passt nicht zur gewählten Spule", warnWeight: "Filament reicht nicht: Rest",
     warnName: "Dieser Dateiname lässt sich nicht starten.", warnBusy: "Der Drucker ist nicht bereit.",
     hoursInt: "Druckstunden", monthsInt: "Monate", zeroOff: "0 = aus", inDays: "Tagen", edLayout: "Aufteilung", edPower: "Netzschalter (Steckdose)",
@@ -90,10 +90,10 @@ const T = {
     powerOff: "Switch the printer off?", powerBusy: "Cannot be switched off while printing.", powerHot: "The nozzle is still hot. Switch off anyway?",
     isOff: "The printer is off.", onWait: "Switch on and wait", starting: "Switching on, waiting for the printer …", thenPrint: "Starts after that:", noStart: "Do not start the print",
     stoppingPower: "Shutting down and switching off …", offWaiting: "Goes off once nozzle and bed are below {t} °C.", keepOn: "Keep on", autoOff: "Switch off after a print",
-    bedFreeOn: "Bed is clear, switch on and print", bedFreeWait: "Bed is clear, wait and print", savedFiles: "The printer is off. This is the list from last time.",
+    goOn: "Switch on and print", goWait: "Wait and print", savedFiles: "The printer is off. This is the list from last time.",
     files: "Files", loading: "Loading …", reload: "Refresh", more: "Show more", noFiles: "No files found.",
     filesErr: "Could not load the files. Is the printer switched on?", print: "Print", close: "Close", save: "Save",
-    startPrint: "Start print?", bedFree: "Bed is clear, print", duration: "Duration", needs: "Filament", material: "Material",
+    startPrint: "Start print?", bedFree: "The print bed is clear", duration: "Duration", needs: "Filament", material: "Material",
     warnNoSpool: "No spool selected.", warnMaterial: "Material does not match the selected spool", warnWeight: "Not enough filament: left",
     warnName: "This file name cannot be started.", warnBusy: "The printer is not ready.",
     hoursInt: "Print hours", monthsInt: "Months", zeroOff: "0 = off", inDays: "days", edLayout: "Layout", edPower: "Power switch (smart plug)",
@@ -605,23 +605,44 @@ class MoonrakerPrinterCard extends HTMLElement {
   _askPrint(x) {
     const hass = this._hass;
     const { block, warn } = this._printChecks(x);
+    // File details can arrive while the dialog is open: keep the tick then, but never for another print
+    const bedFree = this._printFile === x && !!this._root.querySelector("#dlg[open] [data-bed]")?.checked;
     this._printFile = x;
     const note = (t) => `<div class="dwarn"><ha-icon icon="mdi:alert"></ha-icon>${esc(t)}</div>`;
     const spool = hassState(hass, this._e.spoolSelect) || "";
-    const wait = hassState(hass, this._e.plug) === "off" ? "bedFreeOn" : "bedFreeWait";
-    const go = !this._ready() && this._canWait() ? wait : "bedFree";
+    const wait = hassState(hass, this._e.plug) === "off" ? "goOn" : "goWait";
+    const go = !this._ready() && this._canWait() ? wait : "print";
     this._openDialog(`<div class="dtitle">${esc(tr(hass, "startPrint"))}</div>
       <div class="dfile">${esc(x.filename)}</div><div class="fsub">${esc(this._fileInfo(x))}</div>
       ${spool.startsWith("#") ? `<div class="fsub">${esc(tr(hass, "spool"))}: ${esc(spool)}</div>` : ""}
       ${[...block, ...warn].map(note).join("")}
+      ${this._bedPicture()}
+      <label class="bedok"><input type="checkbox" data-bed="1" ${bedFree ? "checked" : ""}>${esc(tr(hass, "bedFree"))}</label>
       <div class="actions"><button class="act plain" data-dlg="close">${esc(tr(hass, "close"))}</button>
-      <button class="act" data-dlg="print" ${block.length ? "disabled" : ""}>${esc(tr(hass, go))}</button></div>`);
+      <button class="act" data-dlg="print" ${block.length || !bedFree ? "disabled" : ""}>${esc(tr(hass, go))}</button></div>`);
+    const dlg = this._root.getElementById("dlg");
+    dlg.querySelector("[data-bed]").addEventListener("change", (ev) => {
+      dlg.querySelector("[data-dlg=print]").disabled = !ev.target.checked || block.length > 0;
+    });
+    const img = dlg.querySelector(".camwrap img");
+    img?.addEventListener("error", () => img.closest(".camwrap").remove());
+  }
+
+  /* Current picture of the bed, turned like the camera in the card */
+  _bedPicture() {
+    const s = this._hass.states[this._e.camera];
+    const pic = s?.attributes?.entity_picture;
+    if (!pic || s.state === "unavailable") return "";
+    const rot = Number(this._config.camera_rotation) || 0;
+    return `<div class="camwrap ask ${rot % 180 ? "quarter" : ""}"><div class="cam" style="transform:rotate(${rot}deg)${this._config.camera_mirror ? " scaleX(-1)" : ""}">
+      <img alt="" src="${esc(`${pic}${pic.includes("?") ? "&" : "?"}t=${Date.now()}`)}"></div></div>`;
   }
 
   _startPrint() {
     const x = this._printFile;
+    const bedFree = this._root.querySelector("#dlg [data-bed]")?.checked;
     this._closeDialog();
-    if (!x || this._printChecks(x).block.length) return;
+    if (!x || !bedFree || this._printChecks(x).block.length) return;
     if (this._e.plug) this._plugCall("start_print", { filename: x.filename });
     else this._gcode(`SDCARD_PRINT_FILE FILENAME="${x.filename}"`);
     this._tab = "overview";
@@ -1299,6 +1320,9 @@ ha-card { overflow: hidden; }
 dialog { width: min(420px, calc(100vw - 32px)); box-sizing: border-box; border: 0; border-radius: 16px; padding: 20px; background: var(--card-background-color, #fff); color: var(--primary-text-color); }
 dialog::backdrop { background: rgba(0, 0, 0, .5); }
 .dtitle { font-size: 1.15em; font-weight: 500; margin-bottom: 8px; }
+.camwrap.ask { margin-top: 12px; border-radius: 10px; }
+.bedok { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 6px 0; cursor: pointer; }
+.bedok input { width: 22px; height: 22px; margin: 0; accent-color: var(--primary-color); flex: none; }
 .dfile { overflow-wrap: anywhere; margin-bottom: 4px; }
 .dwarn { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--warning-color, #ff9800); }
 .dfield { display: flex; align-items: center; gap: 12px; margin: 10px 0; }

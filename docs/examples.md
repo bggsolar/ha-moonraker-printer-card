@@ -16,7 +16,7 @@ type: custom:moonraker-printer-card
 prefix: mein_drucker
 ```
 
-## Druckerkarte mit gedrehter Kamera, Vorheizen und Steckdose
+## Druckerkarte mit gedrehter Kamera und Vorheizen
 
 ```yaml
 type: custom:moonraker-printer-card
@@ -24,7 +24,6 @@ prefix: mein_drucker
 name: Neptune 4 Pro
 camera: camera.mein_drucker_webcam
 camera_rotation: 180
-power_entity: switch.steckdose_drucker
 presets:
   - name: PLA
     nozzle: 210
@@ -200,4 +199,29 @@ tap_action:
   data:
     config_entry_id: KENNUNG_DES_EINTRAGS
     item: plate   # plate, nozzle, axes, z_screws, belts
+```
+
+## Drucker morgens einschalten
+
+Eine Automation, die werktags einschaltet, auf den Drucker wartet und das Bett vorheizt. Der Smart Plug muss in der Integration
+gewählt sein. Die Kennung findest du wie bei der Wartung oben.
+
+```yaml
+alias: Drucker morgens vorheizen
+triggers:
+  - trigger: time
+    at: "07:30:00"
+conditions:
+  - condition: time
+    weekday: [mon, tue, wed, thu, fri]
+actions:
+  - action: moonraker_printer_card.power_on
+    data:
+      config_entry_id: KENNUNG_DES_EINTRAGS
+      wait: true
+  - action: number.set_value
+    target:
+      entity_id: number.mein_drucker_bed_target
+    data:
+      value: 60
 ```

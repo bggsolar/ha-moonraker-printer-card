@@ -35,6 +35,7 @@
         "title": "Einstellungen",
         "menu_options": {
           "settings": "Kamera und Push-Nachrichten",
+          "power": "Smart Plug und Ausschalten",
           "labels": "Etikettendruck",
           "maintenance": "Wartungsintervalle"
         }
@@ -80,6 +81,21 @@
           "belts_hours": "Riemenspannung prüfen: Druckstunden",
           "belts_months": "Riemenspannung prüfen: Monate"
         }
+      },
+      "power": {
+        "title": "Smart Plug und Ausschalten",
+        "description": "Freiwillig. Mit einem Smart Plug kann die Karte den Drucker einschalten, auf ihn warten und danach drucken. Ob er nach dem Druck ausgeht, stellst du in der Karte ein.",
+        "data": {
+          "power_switch": "Smart Plug des Druckers",
+          "off_temperature": "Nach dem Druck ausschalten, wenn Düse und Bett kälter sind als",
+          "off_delay": "Nach dem Druck mindestens warten",
+          "idle_off": "Ohne Druck ausschalten nach",
+          "shutdown": "Vor dem Ausschalten herunterfahren"
+        },
+        "data_description": {
+          "idle_off": "0 = aus. 5 Minuten vorher kommt eine Nachricht mit dem Knopf „Anlassen“.",
+          "shutdown": "Fährt das System des Druckers erst sauber herunter. Danach startet er nur, wenn der Smart Plug aus- und wieder eingeschaltet wird."
+        }
       }
     },
     "abort": {
@@ -94,7 +110,8 @@
         "paused": "Druck pausiert",
         "error": "Druckfehler",
         "spool": "Spule und Filament",
-        "maintenance": "Wartung fällig"
+        "maintenance": "Wartung fällig",
+        "power": "Automatisches Ausschalten"
       }
     }
   },
@@ -118,6 +135,14 @@
     "sensor": {
       "maintenance": {
         "name": "Wartung"
+      }
+    },
+    "switch": {
+      "power": {
+        "name": "Strom"
+      },
+      "auto_off": {
+        "name": "Nach dem Druck ausschalten"
       }
     }
   },
@@ -157,6 +182,30 @@
     },
     "label_qr_too_small": {
       "message": "Der QR-Code im gewählten Layout ist zu klein, um lesbar gedruckt zu werden. Bitte im Label-Designer von Spoolman vergrößern."
+    },
+    "not_ready": {
+      "message": "{name} ist nicht bereit."
+    },
+    "no_power_switch": {
+      "message": "Für diesen Drucker ist kein Smart Plug eingerichtet."
+    },
+    "bad_file_name": {
+      "message": "Dieser Dateiname lässt sich nicht starten."
+    },
+    "power_busy": {
+      "message": "{name} wird gerade ein- oder ausgeschaltet."
+    },
+    "power_printing": {
+      "message": "{name} druckt gerade."
+    },
+    "power_in_use": {
+      "message": "{name} wird gerade benutzt, eine Heizung ist an."
+    },
+    "power_no_plug": {
+      "message": "Der Smart Plug {plug} antwortet nicht."
+    },
+    "power_timeout": {
+      "message": "{name} ist nach {minutes} Minuten noch nicht bereit."
     }
   },
   "issues": {
@@ -209,6 +258,72 @@
         "printed": {
           "name": "Gedruckt",
           "description": "Aus entfernt den Vermerk"
+        }
+      }
+    },
+    "power_on": {
+      "name": "Drucker einschalten",
+      "description": "Schaltet den Smart Plug ein und wartet auf den Drucker.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Eintrag",
+          "description": "Eingerichteter Drucker"
+        },
+        "wait": {
+          "name": "Warten",
+          "description": "Erst weitermachen, wenn der Drucker bereit ist"
+        }
+      }
+    },
+    "power_off": {
+      "name": "Drucker ausschalten",
+      "description": "Fährt den Drucker herunter und schaltet den Smart Plug aus. Während eines Drucks abgelehnt.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Eintrag",
+          "description": "Eingerichteter Drucker"
+        },
+        "force": {
+          "name": "Erzwingen",
+          "description": "Auch während eines Drucks oder wenn der Drucker nicht antwortet"
+        }
+      }
+    },
+    "start_print": {
+      "name": "Druck starten",
+      "description": "Startet eine Datei auf dem Drucker und schaltet ihn vorher ein, falls nötig.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Eintrag",
+          "description": "Eingerichteter Drucker"
+        },
+        "filename": {
+          "name": "Datei",
+          "description": "Name mit Ordner, wie in der Dateiliste"
+        },
+        "wait": {
+          "name": "Warten",
+          "description": "Erst weitermachen, wenn der Drucker bereit ist"
+        }
+      }
+    },
+    "cancel_start": {
+      "name": "Druckstart abbrechen",
+      "description": "Der Drucker bleibt an, die vorgemerkte Datei wird nicht gedruckt.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Eintrag",
+          "description": "Eingerichteter Drucker"
+        }
+      }
+    },
+    "keep_on": {
+      "name": "Anlassen",
+      "description": "Schaltet den Drucker diesmal nicht automatisch aus.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Eintrag",
+          "description": "Eingerichteter Drucker"
         }
       }
     }

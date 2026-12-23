@@ -47,6 +47,7 @@ from .const import (
     CONF_CAMERA,
     CONF_EVENTS,
     CONF_NOTIFY,
+    CONF_POWER_SWITCH,
     DAYS_PER_MONTH,
     DOMAIN,
     EVENT_DONE,
@@ -62,6 +63,7 @@ from .const import (
 )
 from .gcode import FIELDS, async_details
 from .places import places_of, u1_sensors, u1_spools
+from .power import Power, check_file
 from .texts import text
 
 _LOGGER = logging.getLogger(__name__)
@@ -74,6 +76,8 @@ SETTLE = 5  # state, usage and file name arrive one after the other
 SENSOR_STABLE = 10
 USAGE_TOLERANCE = 0.1  # share by which slicer and printer may differ
 DETAILS_MAX = 200
+FILES_MAX = 40  # newest files that stay visible while the printer is off
+FILE_FIELDS = ("filename", "modified", "size", *FIELDS)
 REMOVABLE_WAIT = timedelta(hours=3)
 MATERIAL = re.compile(r"(?:^|[^A-Za-z0-9])(PLA|PETG|PCTG|ABS|ASA|TPU|PVA|HIPS|PA|PC)(?![A-Za-z0-9])")
 
@@ -123,6 +127,8 @@ class Printer:
             "hours": None,  # last known print hours
             "maintenance": {},
             "notified": [],  # due items that were already reported
+            "power": {},  # see power_data
+            "files": [],  # newest files of the last successful listing
         }
         self._lock = asyncio.Lock()
         self._reading = asyncio.Lock()  # one file at a time, the printer may be printing
@@ -133,6 +139,7 @@ class Printer:
         self._twice = ""  # reported second place of the spool
         self._followed: set[str] = set()
         self._details: dict[tuple[Any, ...], dict[str, Any]] = {}  # read from files on the printer
+        self.power = Power(self) if entry.options.get(CONF_POWER_SWITCH) else None
 
     # --- setup -----------------------------------------------------------
 
@@ -149,6 +156,8 @@ class Printer:
     async def async_load(self) -> None:
         """Read stored values."""
         self._data.update(await self._store.async_load() or {})
+        for key, value in {"auto_off": False, "active": False, "armed": None}.items():
+            self._data["power"].setdefault(key, value)
         for key, (hours, months) in MAINTENANCE.items():
             self._data["maintenance"].setdefault(
                 key, {"at": None, "on": dt_util.now().date().isoformat(), "hours": hours, "months": months}
@@ -168,6 +177,8 @@ class Printer:
             hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, self._on_stop),
             async_at_started(hass, self._on_started),
         ]
+        if self.power:
+            self._unsubs += self.power.start()
         if sensors := self._filament_sensors():
             self._unsubs.append(async_track_state_change_event(hass, sensors, self._on_filament))
 
@@ -204,6 +215,103 @@ class Printer:
         """Save and update the entities."""
         self._store.async_delay_save(lambda: self._data, 1)
         async_dispatcher_send(self.hass, self.signal)
+
+    # --- for the smart plug and the file list -----------------------------
+
+    changed = _changed
+
+    @property
+    def power_data(self) -> dict[str, Any]:
+        """Stored values of the smart plug: auto_off, active (printing) and armed (time the print ended)."""
+        return self._data["power"]
+
+    @property
+    def state_id(self) -> str:
+        """Entity with the state of the print."""
+        return self._id("sensor", "current_print_state")
+
+    @property
+    def shutdown_id(self) -> str:
+        """Button that shuts down the system on the printer."""
+        return self._id("button", "host_shutdown")
+
+    @property
+    def print_state(self) -> str:
+        """State of the print."""
+        return self._state("current_print_state")
+
+    @property
+    def klipper_state(self) -> str:
+        """State of Klipper, empty if there is no such sensor."""
+        return self._state("printer_state")
+
+    def moonraker_entry(self) -> ConfigEntry | None:
+        """Entry of this printer in the Moonraker integration."""
+        return next(
+            (e for e in self.hass.config_entries.async_entries("moonraker") if e.entry_id in self.device.config_entries),
+            None,
+        )
+
+    def heaters(self) -> tuple[list[float], bool]:
+        """Temperatures of everything that can be heated, and whether anything is."""
+        temps, heating = [], False
+        start, end = f"number.{self.prefix}_", "_target"
+        for state in self.hass.states.async_all("number"):
+            if not state.entity_id.startswith(start) or not state.entity_id.endswith(end):
+                continue
+            temp = number(self._state(f"{state.entity_id.removeprefix(start).removesuffix(end)}_temperature"))
+            if temp is not None:
+                temps.append(temp)
+                heating = heating or (number(state.state) or 0) > 0
+        return temps, heating
+
+    def removable_bed(self) -> float | None:
+        """Temperature of the bed while the message that the part can be taken off is still to come."""
+        if self._removable is None or dt_util.utcnow() > self._removable[1] or EVENT_REMOVABLE not in self._events:
+            return None
+        return number(self._state("bed_temperature"))
+
+    async def async_booked(self, timeout: float) -> None:
+        """Wait until a running booking is done; it reads values of the printer."""
+        try:
+            async with asyncio.timeout(timeout), self._lock:
+                pass
+        except TimeoutError:
+            _LOGGER.warning("The booking takes too long, switching off anyway")
+
+    async def async_print(self, filename: str) -> None:
+        """Start a file on the printer."""
+        check_file(filename)
+        await self.hass.services.async_call(
+            "moonraker", "send_gcode",
+            {"device_id": self.device.id, "gcode": f'SDCARD_PRINT_FILE FILENAME="{filename}"', "wait": False},
+            blocking=True,
+        )
+
+    async def async_start_print(self, filename: str, wait: bool = False) -> None:
+        """Start a file; with a smart plug the printer is switched on first if necessary."""
+        check_file(filename)
+        if self.power:
+            await self.power.async_on(file=filename, wait=wait)
+            return
+        if self.busy or self.print_state in ("", "unavailable", "unknown") or self.klipper_state not in ("ready", ""):
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="not_ready", translation_placeholders={"name": self.name})
+        await self.async_print(filename)
+
+    async def async_files(self) -> dict[str, Any]:
+        """Files on the printer; the last known ones while it is off."""
+        files = await self._list_files()
+        if files is None:
+            return {"files": self._data["files"], "saved": True}
+        known = {(f["filename"], f.get("modified"), f.get("size")): f for f in self._data["files"]}
+        files = [{**known.get((f.get("filename"), f.get("modified"), f.get("size")), {}),
+                  **{k: v for k, v in f.items() if v is not None}} for f in files]
+        saved = [{k: f[k] for k in FILE_FIELDS if f.get(k) is not None} for f in files[:FILES_MAX]]
+        if saved != self._data["files"]:
+            self._data["files"] = saved
+            self._changed()
+        return {"files": files, "saved": False}
 
     # --- YAML packages before 0.5.0 --------------------------------------
 
@@ -350,6 +458,9 @@ class Printer:
         if not action.startswith(start) or self._legacy_active():
             return
         action = action.removeprefix(start)
+        if action == "KEEP_ON" and self.power:
+            self.power.keep_on()
+            return
         paused = self._state("current_print_state") == "paused"
         if action == "MATERIAL_OK":
             self._data["material"] = ""
@@ -645,8 +756,13 @@ class Printer:
 
     async def _file(self, filename: str) -> dict[str, Any]:
         """What the slicer wrote into a file on the printer, empty if unknown."""
+        file = next((f for f in await self._list_files() or [] if f.get("filename") == filename), None)
+        return {**file, **await self.async_file_details(file)} if file else {}
+
+    async def _list_files(self) -> list[dict[str, Any]] | None:
+        """All print files, newest first; None if the printer does not answer."""
         if not self.hass.services.has_service("moonraker", "list_files"):
-            return {}
+            return None
         try:
             result = await self.hass.services.async_call(
                 "moonraker", "list_files", {"device_id": self.device.id, "recursive": True},
@@ -654,9 +770,8 @@ class Printer:
             )
         except (HomeAssistantError, vol.Invalid) as err:
             _LOGGER.debug("File list not available: %s", err)
-            return {}
-        file = next((f for f in (result or {}).get("files", []) if f.get("filename") == filename), None)
-        return {**file, **await self.async_file_details(file)} if file else {}
+            return None
+        return list((result or {}).get("files", []))
 
     async def async_file_details(self, file: dict[str, Any]) -> dict[str, Any]:
         """Slicer details that Moonraker did not list, read from the file itself."""
@@ -667,20 +782,17 @@ class Printer:
         if (details := self._details.get(key)) is None:
             async with self._reading:
                 if (details := self._details.get(key)) is None:
-                    entry = next(
-                        (
-                            entry
-                            for entry in self.hass.config_entries.async_entries("moonraker")
-                            if entry.entry_id in self.device.config_entries
-                        ),
-                        None,
-                    )
+                    entry = self.moonraker_entry()
                     details = await async_details(self.hass, entry.data if entry else {}, file["filename"])
                     if details is None:
                         return {}  # try again next time
                     if len(self._details) >= DETAILS_MAX:
                         self._details.pop(next(iter(self._details)))
                     self._details[key] = details
+                    for saved in self._data["files"]:
+                        if (saved["filename"], saved.get("modified"), saved.get("size")) == key:
+                            saved.update(details)
+                            self._changed()
         return {field: details[field] for field in missing if field in details}
 
     async def _check_weight(self) -> None:
@@ -770,6 +882,15 @@ class Printer:
         self._changed()
 
     # --- notifications ---------------------------------------------------
+
+    def action(self, name: str) -> str:
+        """Id of a button in a notification."""
+        return self._action(name)
+
+    @callback
+    def push(self, event: str, title: str, message: str, **more: Any) -> None:
+        """Send a notification if its kind is switched on."""
+        self._push(event, title, message, **more)
 
     @property
     def _events(self) -> list[str]:

@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import contextlib
+
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import translation
 
 TEXTS = {
     "de": {
@@ -51,6 +54,17 @@ TEXTS = {
         "in_use_text": "Sie wird gerade auf {old} gedruckt. Das geht erst nach dem Druck.",
         "short": "{name}: Filament reicht nicht",
         "short_text": "Der Druck braucht {need} g, auf der Spule sind noch {left} g.",
+        "keep_on": "Anlassen",
+        "power_idle": "{name} wird gleich ausgeschaltet",
+        "power_idle_text": "Seit {minutes} min kein Druck. Ausgeschaltet wird in {left} min.",
+        "power_off": "{name} ausgeschaltet",
+        "power_off_text": "Der Drucker wurde automatisch ausgeschaltet.",
+        "power_off_warm": "{name} ausgeschaltet",
+        "power_off_warm_text": "Das Bett hatte noch {temp} °C. Bitte vor dem Entnehmen des Teils etwas warten.",
+        "power_not_off": "{name}: nicht ausgeschaltet",
+        "power_not_off_text": "{error}",
+        "power_no_print": "{name}: Druck nicht gestartet",
+        "power_no_print_text": "{file}: {error}",
     },
     "en": {
         "none": "- none -",
@@ -98,6 +112,17 @@ TEXTS = {
         "in_use_text": "It is being printed on {old}. Possible once the print has ended.",
         "short": "{name}: not enough filament",
         "short_text": "The print needs {need} g, the spool has {left} g left.",
+        "keep_on": "Keep on",
+        "power_idle": "{name} will be switched off soon",
+        "power_idle_text": "No print for {minutes} min. It goes off in {left} min.",
+        "power_off": "{name} switched off",
+        "power_off_text": "The printer was switched off automatically.",
+        "power_off_warm": "{name} switched off",
+        "power_off_warm_text": "The bed was still at {temp} °C. Please wait a little before taking the part off.",
+        "power_not_off": "{name}: not switched off",
+        "power_not_off_text": "{error}",
+        "power_no_print": "{name}: print not started",
+        "power_no_print_text": "{file}: {error}",
     },
 }
 
@@ -106,3 +131,14 @@ def text(hass: HomeAssistant, key: str, **values: object) -> str:
     """Text in the language of Home Assistant, English as fallback."""
     lang = "de" if (hass.config.language or "").startswith("de") else "en"
     return TEXTS[lang][key].format(**values)
+
+
+def reason(hass: HomeAssistant, err: Exception) -> str:
+    """Message of an error in the language of Home Assistant; str() is always English."""
+    if domain := getattr(err, "translation_domain", None):
+        name = f"component.{domain}.exceptions.{err.translation_key}.message"
+        known = translation.async_get_cached_translations(hass, hass.config.language, "exceptions", domain)
+        if name in known:
+            with contextlib.suppress(KeyError, IndexError):
+                return known[name].format(**(err.translation_placeholders or {}))
+    return str(err) or type(err).__name__

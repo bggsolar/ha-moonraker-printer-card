@@ -3,7 +3,7 @@
 from homeassistant.const import Platform
 
 DOMAIN = "moonraker_printer_card"
-PLATFORMS = [Platform.BUTTON, Platform.SELECT, Platform.SENSOR]
+PLATFORMS = [Platform.BUTTON, Platform.SELECT, Platform.SENSOR, Platform.SWITCH]
 
 CARD_FILENAME = "moonraker-printer-card.js"
 CARD_URL = f"/{DOMAIN}/{CARD_FILENAME}"
@@ -14,6 +14,14 @@ CONF_EVENTS = "events"
 CONF_LABEL_PRINTER = "label_printer"
 CONF_LABEL_SCRIPT = "label_script"
 CONF_LABEL_URL = "label_url"
+CONF_POWER_SWITCH = "power_switch"
+CONF_OFF_TEMP = "off_temperature"
+CONF_OFF_DELAY = "off_delay"
+CONF_IDLE_OFF = "idle_off"
+CONF_SHUTDOWN = "shutdown"
+
+DEFAULT_OFF_TEMP = 50  # nozzle and bed, in degrees
+DEFAULT_OFF_DELAY = 5  # minutes
 
 EVENT_DONE = "done"
 EVENT_REMOVABLE = "removable"
@@ -21,11 +29,17 @@ EVENT_PAUSED = "paused"
 EVENT_ERROR = "error"
 EVENT_SPOOL = "spool"
 EVENT_MAINTENANCE = "maintenance"
-EVENTS = [EVENT_DONE, EVENT_REMOVABLE, EVENT_PAUSED, EVENT_ERROR, EVENT_SPOOL, EVENT_MAINTENANCE]
+EVENT_POWER = "power"
+EVENTS = [EVENT_DONE, EVENT_REMOVABLE, EVENT_PAUSED, EVENT_ERROR, EVENT_SPOOL, EVENT_MAINTENANCE, EVENT_POWER]
 
 SERVICE_MAINTENANCE_DONE = "maintenance_done"
 SERVICE_SET_INTERVAL = "set_maintenance_interval"
 SERVICE_MARK_LABEL = "mark_label"
+SERVICE_POWER_ON = "power_on"
+SERVICE_POWER_OFF = "power_off"
+SERVICE_START_PRINT = "start_print"
+SERVICE_CANCEL_START = "cancel_start"
+SERVICE_KEEP_ON = "keep_on"
 
 # Maintenance items: default interval in print hours and in months (0 = off).
 # Elegoo only says "monthly with frequent use" for axes and lead screws; these are guide values.

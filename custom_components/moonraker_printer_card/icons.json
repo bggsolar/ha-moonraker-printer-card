@@ -4,11 +4,20 @@
       "spool": { "default": "mdi:printer-3d-nozzle" },
       "label_layout": { "default": "mdi:label-outline" }
     },
-    "sensor": { "maintenance": { "default": "mdi:wrench-clock" } }
+    "sensor": { "maintenance": { "default": "mdi:wrench-clock" } },
+    "switch": {
+      "power": { "default": "mdi:power" },
+      "auto_off": { "default": "mdi:power-sleep" }
+    }
   },
   "services": {
     "maintenance_done": { "service": "mdi:wrench-check" },
     "set_maintenance_interval": { "service": "mdi:calendar-clock" },
-    "mark_label": { "service": "mdi:label" }
+    "mark_label": { "service": "mdi:label" },
+    "power_on": { "service": "mdi:power-on" },
+    "power_off": { "service": "mdi:power-off" },
+    "start_print": { "service": "mdi:play" },
+    "cancel_start": { "service": "mdi:cancel" },
+    "keep_on": { "service": "mdi:power" }
   }
 }

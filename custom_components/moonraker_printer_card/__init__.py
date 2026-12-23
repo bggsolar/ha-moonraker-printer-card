@@ -18,17 +18,35 @@ from .const import (
     DOMAIN,
     MAINTENANCE,
     PLATFORMS,
+    SERVICE_CANCEL_START,
+    SERVICE_KEEP_ON,
     SERVICE_MAINTENANCE_DONE,
+    SERVICE_POWER_OFF,
+    SERVICE_POWER_ON,
     SERVICE_SET_INTERVAL,
+    SERVICE_START_PRINT,
 )
+from .power import Power
 from .printer import STORAGE_VERSION, Printer, storage_key
 
 type PrinterEntry = ConfigEntry[Printer]
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
-_ITEM = {vol.Required("config_entry_id"): cv.string, vol.Required("item"): vol.In(list(MAINTENANCE))}
+_ENTRY = {vol.Required("config_entry_id"): cv.string}
+_ITEM = {**_ENTRY, vol.Required("item"): vol.In(list(MAINTENANCE))}
 _INTERVAL = vol.All(vol.Coerce(int), vol.Range(min=0, max=100000))
+
+
+def _printer_of(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> Printer | None:
+    """Printer of a device; answers with an error if it is not set up."""
+    for entry in hass.config_entries.async_loaded_entries(DOMAIN):
+        if entry.data["device_id"] == msg["device_id"]:
+            return entry.runtime_data
+    connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Printer not set up")
+    return None
 
 
 @websocket_api.websocket_command(
@@ -45,24 +63,23 @@ async def _file_details(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Slicer details of files that Moonraker lists without them, in the order asked for."""
-    entry = next(
-        (
-            entry
-            for entry in hass.config_entries.async_loaded_entries(DOMAIN)
-            if entry.data["device_id"] == msg["device_id"]
-        ),
-        None,
-    )
-    if entry is None:
-        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Printer not set up")
-        return
-    connection.send_result(msg["id"], [await entry.runtime_data.async_file_details(file) for file in msg["files"]])
+    if printer := _printer_of(hass, connection, msg):
+        connection.send_result(msg["id"], [await printer.async_file_details(file) for file in msg["files"]])
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/files", vol.Required("device_id"): cv.string})
+@websocket_api.async_response
+async def _files(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Files on the printer, or the last known ones while it is off."""
+    if printer := _printer_of(hass, connection, msg):
+        connection.send_result(msg["id"], await printer.async_files())
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Serve the card and register the actions."""
     await resource.async_install(hass)
     websocket_api.async_register_command(hass, _file_details)
+    websocket_api.async_register_command(hass, _files)
 
     def printer(call: ServiceCall) -> Printer:
         entry = hass.config_entries.async_get_entry(call.data["config_entry_id"])
@@ -83,6 +100,36 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         interval,
         vol.Schema({**_ITEM, vol.Required("hours"): _INTERVAL, vol.Required("months"): _INTERVAL}),
     )
+
+    def power(call: ServiceCall) -> Power:
+        if (found := printer(call).power) is None:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_power_switch")
+        return found
+
+    async def power_on(call: ServiceCall) -> None:
+        await power(call).async_on(wait=call.data["wait"])
+
+    async def power_off(call: ServiceCall) -> None:
+        await power(call).async_off(force=call.data["force"])
+
+    async def start_print(call: ServiceCall) -> None:
+        await printer(call).async_start_print(call.data["filename"], call.data["wait"])
+
+    async def cancel_start(call: ServiceCall) -> None:
+        power(call).cancel_start()
+
+    async def keep_on(call: ServiceCall) -> None:
+        power(call).keep_on()
+
+    wait = {vol.Optional("wait", default=False): cv.boolean}
+    for name, action, fields in (
+        (SERVICE_POWER_ON, power_on, wait),
+        (SERVICE_POWER_OFF, power_off, {vol.Optional("force", default=False): cv.boolean}),
+        (SERVICE_START_PRINT, start_print, {vol.Required("filename"): cv.string, **wait}),
+        (SERVICE_CANCEL_START, cancel_start, {}),
+        (SERVICE_KEEP_ON, keep_on, {}),
+    ):
+        hass.services.async_register(DOMAIN, name, action, vol.Schema({**_ENTRY, **fields}))
     return True
 
 

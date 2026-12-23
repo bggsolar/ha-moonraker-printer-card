@@ -32,3 +32,32 @@ mark_label:
       default: true
       selector:
         boolean:
+power_on:
+  fields:
+    config_entry_id: *entry
+    wait: &wait
+      default: false
+      selector:
+        boolean:
+power_off:
+  fields:
+    config_entry_id: *entry
+    force:
+      default: false
+      selector:
+        boolean:
+start_print:
+  fields:
+    config_entry_id: *entry
+    filename:
+      required: true
+      example: part.gcode
+      selector:
+        text:
+    wait: *wait
+cancel_start:
+  fields:
+    config_entry_id: *entry
+keep_on:
+  fields:
+    config_entry_id: *entry

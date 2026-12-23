@@ -16,7 +16,7 @@ type: custom:moonraker-printer-card
 prefix: my_printer
 ```
 
-## Printer card with rotated camera, preheating and smart plug
+## Printer card with rotated camera and preheating
 
 ```yaml
 type: custom:moonraker-printer-card
@@ -24,7 +24,6 @@ prefix: my_printer
 name: Neptune 4 Pro
 camera: camera.my_printer_webcam
 camera_rotation: 180
-power_entity: switch.printer_plug
 presets:
   - name: PLA
     nozzle: 210
@@ -200,4 +199,29 @@ tap_action:
   data:
     config_entry_id: ID_OF_THE_ENTRY
     item: plate   # plate, nozzle, axes, z_screws, belts
+```
+
+## Switching the printer on in the morning
+
+An automation that switches on on weekdays, waits for the printer and preheats the bed. The smart plug has to be selected in
+the integration. You find the id as for the maintenance above.
+
+```yaml
+alias: Preheat the printer in the morning
+triggers:
+  - trigger: time
+    at: "07:30:00"
+conditions:
+  - condition: time
+    weekday: [mon, tue, wed, thu, fri]
+actions:
+  - action: moonraker_printer_card.power_on
+    data:
+      config_entry_id: ID_OF_THE_ENTRY
+      wait: true
+  - action: number.set_value
+    target:
+      entity_id: number.my_printer_bed_target
+    data:
+      value: 60
 ```

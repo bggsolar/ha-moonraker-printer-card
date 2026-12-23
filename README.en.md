@@ -30,7 +30,8 @@ Thanks also to the projects this card builds on: the
 - Files on the printer with duration, weight and material; a print starts after a confirmation, with a warning about the wrong material or too little filament.
   If an older Moonraker does not know the slicer (e.g. OrcaSlicer on the Neptune 4), the integration reads the values from the print file
 - Preheat buttons, cool down, temperatures of the last hour, G-code line
-- System values, firmware restart, shutdown, optional power switch
+- System values, firmware restart, shutdown
+- Smart plug (optional): switch on and wait, start a print while the printer is off, switch off after a print or when idle
 - Live camera or snapshots, **can be rotated (0/90/180/270°) and mirrored** without card-mod
 - Running print: thumbnail, progress bar, file, layer *x / y*
   (or Z height if the slicer gives no layer information), time left, finish time,
@@ -108,7 +109,7 @@ Ready-made cards to copy are in [docs/examples.en.md](docs/examples.en.md).
 | `unlock_seconds` | `60` | How long the controls stay unlocked after the last use |
 | `layout` | `tabs` | `tabs`, or `list` = everything in one list (without files, history, G-code and system) |
 | `presets` | PLA 210/60, PETG 240/70 | Preheat: list of `name`, `nozzle`, `bed` (YAML only) |
-| `power_entity` | – | Smart plug; switching off is blocked while printing |
+| `power_entity` | – | Only a switch in the header of the card, blocked while printing. The [smart plug in the integration](#smart-plug-switch-on-wait-switch-off) is better and takes precedence |
 | `show_camera` | `true` | Show the camera |
 | `show_temperatures` | `true` | Show temperatures |
 | `show_controls` | `true` | Show fan, speed, home, emergency stop |
@@ -223,10 +224,42 @@ For automations and buttons of your own there are the actions `moonraker_printer
 `moonraker_printer_card.set_maintenance_interval` (change an interval). There is an example in
 [docs/examples.en.md](docs/examples.en.md#marking-maintenance-as-done-with-a-button).
 
+### Smart plug: switch on, wait, switch off
+
+If the printer is connected to a smart plug, select it under *Configure → Smart plug and switching off*. Without a smart
+plug nothing changes, and even with one the printer only goes off by itself once you turn that on.
+
+<img src="docs/power.en.png" width="640" alt="Card with the printer off and after a print">
+
+- **Switch on and wait:** The card shows that the printer is starting and tells you if it is not ready after 5 minutes.
+- **Print while the printer is off:** The *Files* tab keeps the last list with up to 40 files. After the question, the
+  integration switches on, waits and starts the print. Until then you can cancel it in the card.
+- **Switch off after a print:** a switch in the card. After a finished or cancelled print the integration waits at least
+  5 minutes and until nozzle and bed are below 50 °C (both can be changed). If the room is too warm for that, it is enough
+  that the temperature has not dropped for 30 minutes. A new print or *Keep on* cancels it, a heater that is on holds it.
+  After an error the printer stays on.
+- **Switch off when idle:** after a time without printing or heating that you choose, 0 = off. 5 minutes before, you get a
+  notification with the button *Keep on*.
+
+Before switching off, the filament is booked and the system of the printer is shut down (can be turned off). It never
+switches off during a print, even if the printer does not answer at that moment. If it got stuck in the middle of a print,
+use the action *Switch printer off* with *Force*. All this applies to the card and the switch *Power* of the printer. Switching
+the smart plug itself bypasses the checks.
+
+| Action | Effect |
+|---|---|
+| `moonraker_printer_card.power_on` | switch on; with `wait` only continue once the printer is ready |
+| `moonraker_printer_card.start_print` | print a file, switch on first if necessary |
+| `moonraker_printer_card.cancel_start` | do not start the waiting print after all |
+| `moonraker_printer_card.keep_on` | do not switch off by itself this time |
+| `moonraker_printer_card.power_off` | shut down and switch off |
+
+There is an example in [docs/examples.en.md](docs/examples.en.md#switching-the-printer-on-in-the-morning).
+
 ### Notifications
 
 Under *Configure → Camera and notifications* you choose phones and events: print finished, part can be removed (bed below 35 °C), pause (with
-buttons to resume and cancel), error, spool, maintenance. Finished, pause and error come with a camera picture. The
+buttons to resume and cancel), error, spool, maintenance, automatic switching off. Finished, pause and error come with a camera picture. The
 finished message gives the filament used, what the slicer said and what is left on the spool; with a difference of
 more than 10 % it adds a hint.
 

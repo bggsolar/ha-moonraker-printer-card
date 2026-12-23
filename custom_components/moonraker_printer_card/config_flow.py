@@ -19,11 +19,19 @@ from homeassistant.helpers import selector
 from .const import (
     CONF_CAMERA,
     CONF_EVENTS,
+    CONF_IDLE_OFF,
     CONF_LABEL_PRINTER,
     CONF_LABEL_SCRIPT,
     CONF_LABEL_URL,
     CONF_NOTIFY,
+    CONF_OFF_DELAY,
+    CONF_OFF_TEMP,
+    CONF_POWER_SWITCH,
+    CONF_SHUTDOWN,
+    DEFAULT_OFF_DELAY,
+    DEFAULT_OFF_TEMP,
     DOMAIN,
+    EVENT_POWER,
     EVENTS,
     MAINTENANCE,
 )
@@ -115,7 +123,7 @@ class PrinterOptionsFlow(OptionsFlow):
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Choose what to change."""
-        return self.async_show_menu(step_id="init", menu_options=["settings", "labels", "maintenance"])
+        return self.async_show_menu(step_id="init", menu_options=["settings", "power", "labels", "maintenance"])
 
     async def async_step_settings(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Camera and notifications."""
@@ -125,6 +133,39 @@ class PrinterOptionsFlow(OptionsFlow):
             step_id="settings",
             data_schema=self.add_suggested_values_to_schema(_schema(self.hass), self.config_entry.options),
         )
+
+    async def async_step_power(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Smart plug and when it goes off."""
+        fields = (CONF_POWER_SWITCH, CONF_OFF_TEMP, CONF_OFF_DELAY, CONF_IDLE_OFF, CONF_SHUTDOWN)
+        options = self.config_entry.options
+        if user_input is not None:
+            for key in (CONF_OFF_TEMP, CONF_OFF_DELAY, CONF_IDLE_OFF):
+                user_input[key] = int(user_input[key])
+            events = options.get(CONF_EVENTS)
+            if user_input.get(CONF_POWER_SWITCH) and not options.get(CONF_POWER_SWITCH) and events is not None:
+                # Chosen before these messages existed
+                user_input[CONF_EVENTS] = [*(e for e in events if e != EVENT_POWER), EVENT_POWER]
+            return self._save(fields, user_input)
+
+        def box(low: int, high: int, unit: str) -> selector.NumberSelector:
+            return selector.NumberSelector(selector.NumberSelectorConfig(
+                min=low, max=high, step=1, unit_of_measurement=unit, mode=selector.NumberSelectorMode.BOX))
+
+        own = [
+            entity.entity_id
+            for entity in er.async_get(self.hass).entities.values()
+            if entity.platform == DOMAIN and entity.domain == "switch"
+        ]
+        schema = vol.Schema({
+            vol.Optional(CONF_POWER_SWITCH): selector.EntitySelector(selector.EntitySelectorConfig(
+                domain=["switch", "input_boolean"], exclude_entities=own)),
+            vol.Required(CONF_OFF_TEMP, default=DEFAULT_OFF_TEMP): box(35, 100, "°C"),
+            vol.Required(CONF_OFF_DELAY, default=DEFAULT_OFF_DELAY): box(1, 240, "min"),
+            vol.Required(CONF_IDLE_OFF, default=0): box(0, 1440, "min"),
+            vol.Required(CONF_SHUTDOWN, default=True): selector.BooleanSelector(),
+        })
+        return self.async_show_form(
+            step_id="power", data_schema=self.add_suggested_values_to_schema(schema, options))
 
     async def async_step_labels(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Label printer, or a script that prints."""

@@ -32,7 +32,8 @@ Danke auch an die Projekte, auf denen diese Karte aufbaut: die
 - Dateien auf dem Drucker mit Dauer, Gewicht und Material; Druckstart nach Rückfrage, mit Warnung bei falschem Material oder zu wenig Filament.
   Kennt eine ältere Moonraker-Version den Slicer nicht (z. B. OrcaSlicer am Neptune 4), liest die Integration die Werte direkt aus der Druckdatei
 - Vorheizen per Knopf, Abkühlen, Temperaturverlauf der letzten Stunde, G-Code-Zeile
-- Systemwerte, Firmware-Neustart, Herunterfahren, optional Netzschalter
+- Systemwerte, Firmware-Neustart, Herunterfahren
+- Smart Plug (wahlweise): einschalten und warten, Druck bei ausgeschaltetem Drucker starten, nach dem Druck oder bei Leerlauf ausschalten
 - Kamera live oder als Standbild, **drehbar (0/90/180/270°) und spiegelbar**, ohne card-mod
 - Laufender Druck: Vorschaubild, Fortschrittsbalken, Datei, Schicht *x / y*
   (oder Z-Höhe, wenn der Slicer keine Schichtinfo liefert), Restzeit, Fertig-um-Uhrzeit,
@@ -109,7 +110,7 @@ Fertige Beispiele zum Kopieren stehen in [docs/examples.md](docs/examples.md).
 | `unlock_seconds` | `60` | So lange bleiben die Regler nach der letzten Bedienung entsperrt |
 | `layout` | `tabs` | `tabs` = Reiter, `list` = alles untereinander (ohne Dateien, Verlauf, G-Code und System) |
 | `presets` | PLA 210/60, PETG 240/70 | Vorheizen: Liste aus `name`, `nozzle`, `bed` (nur in YAML) |
-| `power_entity` | – | Schaltbare Steckdose; Ausschalten ist während des Drucks gesperrt |
+| `power_entity` | – | Nur ein Schalter im Kopf der Karte, während des Drucks gesperrt. Besser ist der [Smart Plug in der Integration](#smart-plug-einschalten-warten-ausschalten), er hat Vorrang |
 | `show_camera` | `true` | Kamera anzeigen |
 | `show_temperatures` | `true` | Temperaturen anzeigen |
 | `show_controls` | `true` | Lüfter, Geschwindigkeit, Home, Not-Aus anzeigen |
@@ -223,10 +224,42 @@ Für Automationen und eigene Knöpfe gibt es die Aktionen `moonraker_printer_car
 erledigt) und `moonraker_printer_card.set_maintenance_interval` (Intervall ändern). Ein Beispiel steht in
 [docs/examples.md](docs/examples.md#wartung-per-knopf-als-erledigt-melden).
 
+### Smart Plug: einschalten, warten, ausschalten
+
+Hängt der Drucker an einem Smart Plug, wähle ihn unter *Konfigurieren → Smart Plug und Ausschalten*. Ohne Smart Plug
+ändert sich nichts, und auch mit ihm geht der Drucker erst dann von selbst aus, wenn du es einschaltest.
+
+<img src="docs/power.png" width="640" alt="Karte bei ausgeschaltetem Drucker und nach einem Druck">
+
+- **Einschalten und warten:** Die Karte zeigt, dass der Drucker startet, und meldet, wenn er nach 5 Minuten nicht bereit ist.
+- **Drucken bei ausgeschaltetem Drucker:** Im Reiter *Dateien* bleibt die letzte Liste mit bis zu 40 Dateien sichtbar. Nach
+  der Rückfrage schaltet die Integration ein, wartet und startet den Druck. Bis dahin lässt er sich in der Karte abbrechen.
+- **Nach dem Druck ausschalten:** Schalter in der Karte. Nach einem fertigen oder abgebrochenen Druck wartet die Integration
+  mindestens 5 Minuten und bis Düse und Bett unter 50 °C sind (beides einstellbar). Wird es im Raum nicht kälter, reicht es,
+  wenn die Temperatur 30 Minuten lang nicht mehr sinkt. Ein neuer Druck oder *Anlassen* hebt das auf, eine eingeschaltete
+  Heizung hält es an. Nach einem Fehler bleibt der Drucker an.
+- **Bei Leerlauf ausschalten:** nach einstellbarer Zeit ohne Druck und Heizung, 0 = aus. 5 Minuten vorher kommt eine
+  Push-Nachricht mit dem Knopf *Anlassen*.
+
+Vor dem Ausschalten wird der Verbrauch gebucht und das System des Druckers heruntergefahren (abschaltbar). Während eines
+Drucks wird nicht ausgeschaltet, auch wenn der Drucker gerade nicht antwortet. Ist er mitten im Druck hängen geblieben,
+hilft die Aktion *Drucker ausschalten* mit *Erzwingen*. Das alles gilt für die Karte und den Schalter *Strom* am Drucker. Wer den
+Smart Plug selbst schaltet, umgeht die Prüfungen.
+
+| Aktion | Wirkung |
+|---|---|
+| `moonraker_printer_card.power_on` | einschalten, mit `wait` erst weitermachen, wenn der Drucker bereit ist |
+| `moonraker_printer_card.start_print` | Datei drucken, vorher bei Bedarf einschalten |
+| `moonraker_printer_card.cancel_start` | den wartenden Druck doch nicht starten |
+| `moonraker_printer_card.keep_on` | diesmal nicht von selbst ausschalten |
+| `moonraker_printer_card.power_off` | herunterfahren und ausschalten |
+
+Ein Beispiel steht in [docs/examples.md](docs/examples.md#drucker-morgens-einschalten).
+
 ### Push-Nachrichten
 
 Unter *Konfigurieren → Kamera und Push-Nachrichten* wählst du Handys und Anlässe: Druck fertig, Teil entnehmbar (Bett unter 35 °C),
-Pause (mit Knöpfen zum Fortsetzen und Abbrechen), Fehler, Spule, Wartung. Fertig, Pause und Fehler
+Pause (mit Knöpfen zum Fortsetzen und Abbrechen), Fehler, Spule, Wartung, automatisches Ausschalten. Fertig, Pause und Fehler
 kommen mit Kamerabild. Die Fertig-Nachricht nennt den Verbrauch, die Angabe des Slicers und den Rest auf der Spule;
 bei mehr als 10 % Abweichung kommt ein Hinweis dazu.
 

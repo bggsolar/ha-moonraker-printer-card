@@ -6,7 +6,7 @@
  * MIT License
  */
 
-const CARD_VERSION = "0.8.2";
+const CARD_VERSION = "0.9.0";
 
 const T = {
   de: {
@@ -37,6 +37,9 @@ const T = {
     system: "System", fwRestart: "Firmware neu starten", shutdown: "Drucker herunterfahren",
     confirmFw: "Firmware neu starten?", confirmShutdown: "Drucker herunterfahren? Einschalten geht danach nur am Gerät.",
     powerOff: "Drucker ausschalten?", powerBusy: "Während des Drucks nicht ausschaltbar.", powerHot: "Die Düse ist noch heiß. Trotzdem ausschalten?",
+    isOff: "Der Drucker ist aus.", onWait: "Einschalten und warten", starting: "Wird eingeschaltet, wartet auf den Drucker …", thenPrint: "Danach startet:", noStart: "Druck nicht starten",
+    stoppingPower: "Wird heruntergefahren und ausgeschaltet …", offWaiting: "Geht aus, sobald Düse und Bett unter {t} °C sind.", keepOn: "Anlassen", autoOff: "Nach dem Druck ausschalten",
+    bedFreeOn: "Bett ist frei, einschalten und drucken", bedFreeWait: "Bett ist frei, warten und drucken", savedFiles: "Der Drucker ist aus. Das ist die zuletzt geladene Liste.",
     files: "Dateien", loading: "Wird geladen …", reload: "Aktualisieren", more: "Mehr anzeigen", noFiles: "Keine Dateien gefunden.",
     filesErr: "Dateien konnten nicht geladen werden. Ist der Drucker eingeschaltet?", print: "Drucken", close: "Schließen", save: "Speichern",
     startPrint: "Druck starten?", bedFree: "Bett ist frei, drucken", duration: "Dauer", needs: "Filament", material: "Material",
@@ -85,6 +88,9 @@ const T = {
     system: "System", fwRestart: "Restart firmware", shutdown: "Shut down printer",
     confirmFw: "Restart the firmware?", confirmShutdown: "Shut down the printer? It can only be switched on again at the device.",
     powerOff: "Switch the printer off?", powerBusy: "Cannot be switched off while printing.", powerHot: "The nozzle is still hot. Switch off anyway?",
+    isOff: "The printer is off.", onWait: "Switch on and wait", starting: "Switching on, waiting for the printer …", thenPrint: "Starts after that:", noStart: "Do not start the print",
+    stoppingPower: "Shutting down and switching off …", offWaiting: "Goes off once nozzle and bed are below {t} °C.", keepOn: "Keep on", autoOff: "Switch off after a print",
+    bedFreeOn: "Bed is clear, switch on and print", bedFreeWait: "Bed is clear, wait and print", savedFiles: "The printer is off. This is the list from last time.",
     files: "Files", loading: "Loading …", reload: "Refresh", more: "Show more", noFiles: "No files found.",
     filesErr: "Could not load the files. Is the printer switched on?", print: "Print", close: "Close", save: "Save",
     startPrint: "Start print?", bedFree: "Bed is clear, print", duration: "Duration", needs: "Filament", material: "Material",
@@ -158,6 +164,10 @@ function resolveEntities(hass, prefix, config) {
   const own = (domain) => Object.keys(hass.states).find((id) =>
     id.startsWith(`${domain}.`) && hass.states[id].attributes.printer_prefix === p) || null;
   const spoolSelect = own("select");
+  // Only there if a smart plug is selected in the options of the integration
+  const ownSwitch = (kind) => Object.keys(hass.states).find((id) => id.startsWith("switch.")
+    && hass.states[id].attributes.printer_prefix === p && hass.states[id].attributes.printer_switch === kind) || null;
+  const plug = ownSwitch("power");
 
   // Heaters: every "<x>_temperature" sensor that has a matching "number.<x>_target"
   const heaters = [];
@@ -206,7 +216,9 @@ function resolveEntities(hass, prefix, config) {
     totalFilament: pick(`sensor.${p}_totals_filament_used`),
     longest: pick(`sensor.${p}_longest_print`),
     maint: own("sensor"),
-    power: pick(config.power_entity),
+    plug,
+    autoOff: ownSwitch("auto_off"),
+    power: plug || pick(config.power_entity),
     fwBtn: pick(`button.${p}_firmware_restart`),
     shutdownBtn: pick(`button.${p}_host_shutdown`),
     system: all.filter((id) => id.startsWith("sensor.") && /_(system_load|memory_used|load|temp)$/.test(id)).sort(),
@@ -256,7 +268,7 @@ function fmtEta(hass, id) {
   return d.toDateString() === new Date().toDateString() ? time : `${tr(hass, "tomorrow")} ${time}`;
 }
 
-const CLICKS = ["press", "toggle", "step", "more", "lockmore", "lock", "done", "tab", "files", "print", "dlg", "preset", "power", "maintcfg", "scan"];
+const CLICKS = ["press", "toggle", "step", "more", "lockmore", "lock", "done", "tab", "files", "print", "dlg", "preset", "power", "plug", "maintcfg", "scan"];
 
 class MoonrakerPrinterCard extends HTMLElement {
   static getConfigElement() {
@@ -345,7 +357,7 @@ class MoonrakerPrinterCard extends HTMLElement {
     // Re-render only when a relevant state changed
     const ids = Object.values(e).flat().flatMap((x) => (x && typeof x === "object" ? Object.values(x) : [x])).filter(Boolean);
     const sig = ids.map((id) => `${hass.states[id]?.state}|${hass.states[id]?.attributes?.entity_picture || ""}`).join(";")
-      + JSON.stringify(hass.states[e.maint]?.attributes?.items || "");
+      + JSON.stringify(hass.states[e.maint]?.attributes?.items || "") + JSON.stringify(hass.states[e.plug]?.attributes || "");
     if (!force && sig === this._sig) return;
     this._sig = sig;
 
@@ -354,7 +366,7 @@ class MoonrakerPrinterCard extends HTMLElement {
     this._root.getElementById("tabs").innerHTML = this._renderTabs(tab);
     this._renderCamera(e);
     const parts = {
-      overview: () => this._renderRecover(e) + this._renderJob(e) + this._renderSpool(e),
+      overview: () => this._renderRecover(e) + this._renderPower(e) + this._renderJob(e) + this._renderSpool(e) + this._renderAutoOff(e),
       control: () => this._renderTemps(e) + this._renderControls(e),
       files: () => "",
       system: () => this._renderMaint(e) + this._renderStats(e) + this._renderSystem(e),
@@ -373,7 +385,7 @@ class MoonrakerPrinterCard extends HTMLElement {
   }
 
   _canList() {
-    return !!this._hass.services?.moonraker?.list_files && !!this._deviceId();
+    return !!(this._hass.services?.moonraker?.list_files || this._e?.maint) && !!this._deviceId();
   }
 
   _deviceId() {
@@ -395,6 +407,40 @@ class MoonrakerPrinterCard extends HTMLElement {
     if (!e.fwBtn || !["error", "shutdown"].includes(st)) return "";
     return `<div class="section"><div class="actions first"><button class="act" data-press="${esc(e.fwBtn)}" data-confirm="fw">
       <ha-icon icon="mdi:restart"></ha-icon>${esc(tr(this._hass, "fwRestart"))}</button></div></div>`;
+  }
+
+  /* Smart plug: only shown while there is something to say or to do */
+  _renderPower(e) {
+    const hass = this._hass;
+    const a = hass.states[e.plug]?.attributes;
+    if (!a) return "";
+    const box = (icon, text, extra = "") =>
+      `<div class="section"><div class="pnote"><ha-icon icon="${icon}"></ha-icon><span>${text}</span></div>${extra}</div>`;
+    const btn = (what, icon, label, cls = "") =>
+      `<div class="actions"><button class="act ${cls}" data-plug="${what}"><ha-icon icon="${icon}"></ha-icon>${esc(tr(hass, label))}</button></div>`;
+    if (a.phase === "starting") {
+      const next = a.file ? `<br>${esc(tr(hass, "thenPrint"))} ${esc(a.file)}` : "";
+      return box("mdi:timer-sand", esc(tr(hass, "starting")) + next, a.file ? btn("cancel_start", "mdi:close", "noStart", "plain") : "");
+    }
+    if (a.phase === "stopping") return box("mdi:timer-sand", esc(tr(hass, "stoppingPower")));
+    const error = a.error ? `<div class="dwarn"><ha-icon icon="mdi:alert"></ha-icon>${esc(a.error)}</div>` : "";
+    if (hassState(hass, e.plug) === "off") return box("mdi:power-plug-off-outline", esc(tr(hass, "isOff")), error + btn("power_on", "mdi:power", "onWait"));
+    if (a.off_waiting) {
+      return box("mdi:power-sleep", esc(tr(hass, "offWaiting").replace("{t}", a.off_temperature)), btn("keep_on", "mdi:power", "keepOn", "plain"));
+    }
+    return error ? `<div class="section">${error}</div>` : "";
+  }
+
+  _renderAutoOff(e) {
+    if (!e.autoOff || hassState(this._hass, e.plug) !== "on") return "";
+    const on = hassState(this._hass, e.autoOff) === "on";
+    return `<div class="section"><button class="swrow" role="switch" aria-checked="${on}" data-toggle="${esc(e.autoOff)}">
+      <ha-icon icon="mdi:power-sleep"></ha-icon><span>${esc(tr(this._hass, "autoOff"))}</span><i class="sw ${on ? "on" : ""}"></i></button></div>`;
+  }
+
+  /* The printer answers */
+  _online() {
+    return !["unavailable", "unknown", undefined].includes(hassState(this._hass, this._e?.state));
   }
 
   _renderSystem(e) {
@@ -424,7 +470,8 @@ class MoonrakerPrinterCard extends HTMLElement {
   _renderExtra(force) {
     const box = this._root.getElementById("extra");
     const tab = this._activeTab();
-    const sig = [tab, this._busy(), this._filesRev || 0, this._conRev || 0].join("|");
+    if (this._online() && this._files?.saved) this._files = null; // switched on in the meantime
+    const sig = [tab, this._busy(), this._online(), this._filesRev || 0, this._conRev || 0].join("|");
     if (!force && sig === this._extraSig) return;
     this._extraSig = sig;
     clearInterval(this._chartTimer);
@@ -442,24 +489,35 @@ class MoonrakerPrinterCard extends HTMLElement {
   }
 
   async _loadFiles() {
-    this._files = { status: "loading", list: [], shown: FILES_STEP };
+    const f = (this._files = { status: "loading", list: [], shown: FILES_STEP });
     this._filesRev = (this._filesRev || 0) + 1;
     try {
-      const res = await this._hass.callService("moonraker", "list_files", { device_id: this._deviceId(), recursive: true }, undefined, false, true);
-      this._files.list = res?.response?.files || [];
-      this._files.status = "ok";
+      Object.assign(f, await this._fetchFiles());
+      f.status = f.saved && !f.list.length ? "error" : "ok";
     } catch (err) {
-      this._files.status = "error";
+      f.status = "error";
     }
+    if (this._files !== f) return;
     this._filesRev += 1;
     this._renderExtra();
     this._loadDetails();
   }
 
+  /* The integration also knows the last list while the printer is off; without it Moonraker is asked directly */
+  async _fetchFiles() {
+    const device_id = this._deviceId();
+    if (this._e?.maint) {
+      const res = await this._hass.callWS({ type: "moonraker_printer_card/files", device_id });
+      if (Array.isArray(res?.files)) return { list: res.files, saved: !!res.saved && !this._online() };
+    }
+    const res = await this._hass.callService("moonraker", "list_files", { device_id, recursive: true }, undefined, false, true);
+    return { list: res?.response?.files || [] };
+  }
+
   /* Weight, time and material that an old Moonraker does not list: our integration reads them from the files */
   async _loadDetails() {
     const f = this._files;
-    if (f.status !== "ok" || !this._e?.spoolSelect || !this._hass.callWS) return;
+    if (f.status !== "ok" || f.saved || !this._e?.spoolSelect || !this._hass.callWS) return;
     const open = f.list.slice(0, f.shown).filter((x) => !x.asked && (num(x.filament_weight_total) === null || num(x.estimated_time) === null));
     if (!open.length) return;
     for (const x of open) x.asked = true;
@@ -492,7 +550,8 @@ class MoonrakerPrinterCard extends HTMLElement {
         <button class="mdone" data-print="${i}" title="${esc(tr(hass, "print"))}" ${this._busy() ? "disabled" : ""}><ha-icon icon="mdi:play"></ha-icon></button></div>`)
       .join("");
     const more = f.list.length > f.shown ? `<div class="actions"><button class="act plain" data-files="more">${esc(tr(hass, "more"))}</button></div>` : "";
-    return `<div class="section">${head}${rows}${more}</div>`;
+    const saved = f.saved ? `<div class="note">${esc(tr(hass, "savedFiles"))}</div>` : "";
+    return `<div class="section">${head}${saved}${rows}${more}</div>`;
   }
 
   _fileInfo(x) {
@@ -514,7 +573,7 @@ class MoonrakerPrinterCard extends HTMLElement {
     const e = this._e;
     const block = [];
     const warn = [];
-    if (this._busy() || (e.printerState && hassState(hass, e.printerState) !== "ready")) block.push(tr(hass, "warnBusy"));
+    if (this._busy() || (!this._ready() && !this._canWait())) block.push(tr(hass, "warnBusy"));
     if (/["\\;\r\n]/.test(x.filename)) block.push(tr(hass, "warnName"));
     if (e.spoolSelect) {
       const a = hass.states[e.spool]?.attributes;
@@ -531,25 +590,40 @@ class MoonrakerPrinterCard extends HTMLElement {
     return { block, warn };
   }
 
+  _ready() {
+    const e = this._e;
+    return this._online() && (!e.printerState || hassState(this._hass, e.printerState) === "ready");
+  }
+
+  /* With a smart plug a print can be asked for before the printer is ready */
+  _canWait() {
+    const s = this._hass.states[this._e.plug];
+    return !!s && ["on", "off"].includes(s.state) && s.attributes.phase !== "stopping"
+      && !["error", "shutdown"].includes(hassState(this._hass, this._e.printerState));
+  }
+
   _askPrint(x) {
     const hass = this._hass;
     const { block, warn } = this._printChecks(x);
     this._printFile = x;
     const note = (t) => `<div class="dwarn"><ha-icon icon="mdi:alert"></ha-icon>${esc(t)}</div>`;
     const spool = hassState(hass, this._e.spoolSelect) || "";
+    const wait = hassState(hass, this._e.plug) === "off" ? "bedFreeOn" : "bedFreeWait";
+    const go = !this._ready() && this._canWait() ? wait : "bedFree";
     this._openDialog(`<div class="dtitle">${esc(tr(hass, "startPrint"))}</div>
       <div class="dfile">${esc(x.filename)}</div><div class="fsub">${esc(this._fileInfo(x))}</div>
       ${spool.startsWith("#") ? `<div class="fsub">${esc(tr(hass, "spool"))}: ${esc(spool)}</div>` : ""}
       ${[...block, ...warn].map(note).join("")}
       <div class="actions"><button class="act plain" data-dlg="close">${esc(tr(hass, "close"))}</button>
-      <button class="act" data-dlg="print" ${block.length ? "disabled" : ""}>${esc(tr(hass, "bedFree"))}</button></div>`);
+      <button class="act" data-dlg="print" ${block.length ? "disabled" : ""}>${esc(tr(hass, go))}</button></div>`);
   }
 
   _startPrint() {
     const x = this._printFile;
     this._closeDialog();
     if (!x || this._printChecks(x).block.length) return;
-    this._gcode(`SDCARD_PRINT_FILE FILENAME="${x.filename}"`);
+    if (this._e.plug) this._plugCall("start_print", { filename: x.filename });
+    else this._gcode(`SDCARD_PRINT_FILE FILENAME="${x.filename}"`);
     this._tab = "overview";
     this._update(true);
   }
@@ -723,7 +797,7 @@ class MoonrakerPrinterCard extends HTMLElement {
       })
       .join("");
     const on = hassState(hass, e.power) === "on";
-    const power = e.power ? `<button class="chip ${on ? "good" : ""}" data-power="1" title="${esc(hass.states[e.power].attributes.friendly_name || "")}"><ha-icon icon="mdi:power"></ha-icon></button>` : "";
+    const power = e.power ? `<button class="chip ${on ? "good" : ""}" data-power="1" ${hass.states[e.plug]?.attributes.phase ? "disabled" : ""} title="${esc(hass.states[e.power].attributes.friendly_name || "")}"><ha-icon icon="mdi:power"></ha-icon></button>` : "";
     return `<div class="head">
       <ha-icon class="logo" icon="mdi:printer-3d"></ha-icon>
       <div class="title"><div class="name">${esc(name)}</div><div class="state s-${esc(key)}">${esc(label)}</div></div>
@@ -1079,6 +1153,11 @@ class MoonrakerPrinterCard extends HTMLElement {
     hass.callService("homeassistant", on ? "turn_off" : "turn_on", { entity_id: id });
   }
 
+  _plugCall(service, data = {}) {
+    this._hass.callService("moonraker_printer_card", service,
+      { config_entry_id: this._hass.states[this._e.plug].attributes.config_entry_id, ...data });
+  }
+
   _onClick(ev) {
     const el = ev.composedPath().find((n) => n.dataset && CLICKS.some((k) => n.dataset[k]));
     if (!el) return;
@@ -1108,6 +1187,7 @@ class MoonrakerPrinterCard extends HTMLElement {
     if (d.scan) return this._root.querySelector("moonraker-spool-dialog").scan(() => this._hass, this._e.spoolSelect);
     if (d.maintcfg) return this._askMaint(d.maintcfg);
     if (d.power) return this._togglePower();
+    if (d.plug) return this._plugCall(d.plug);
     if (d.step || d.lockmore || d.preset) {
       if (this._locked()) return;
       if (this._busy()) this._unlock(); // using a control extends the unlocked time
@@ -1198,6 +1278,14 @@ ha-card { overflow: hidden; }
 .actions.first { margin-top: 0; }
 .act.plain { background: var(--secondary-background-color); color: var(--primary-text-color); }
 .act.ghost { background: none; border: 1px solid var(--error-color, #f44336); color: var(--error-color, #f44336); }
+.pnote { display: flex; align-items: center; gap: 10px; }
+.pnote span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.swrow { display: flex; align-items: center; gap: 10px; width: 100%; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.swrow span { flex: 1; }
+.sw { width: 36px; height: 20px; border-radius: 10px; background: var(--divider-color); position: relative; transition: background .15s; }
+.sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .15s; }
+.sw.on { background: var(--primary-color); }
+.sw.on::after { left: 19px; }
 .note, .fsub { color: var(--secondary-text-color); font-size: .88em; }
 .frow { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--divider-color); }
 .stitle + .frow { border-top: 0; }

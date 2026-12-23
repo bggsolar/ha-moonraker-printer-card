@@ -23,7 +23,8 @@ Danke dafür! Wer einen Snapmaker U1 hat, ist dort richtig, beide Karten arbeite
 Danke auch an die Projekte, auf denen diese Karte aufbaut: die
 [Moonraker-Integration](https://github.com/marcolivierarsenault/moonraker-home-assistant),
 [Spoolman](https://github.com/Donkie/Spoolman) und die
-[Spoolman-Integration](https://github.com/Disane87/spoolman-homeassistant).
+[Spoolman-Integration](https://github.com/Disane87/spoolman-homeassistant). Das Modell der Spaghetti-Erkennung stammt von
+[Obico](https://github.com/TheSpaghettiDetective/obico-server).
 
 ## Funktionen
 
@@ -35,6 +36,7 @@ Danke auch an die Projekte, auf denen diese Karte aufbaut: die
 - Vorheizen per Knopf, Abkühlen, Temperaturverlauf der letzten Stunde, G-Code-Zeile
 - Systemwerte, Firmware-Neustart, Herunterfahren
 - Smart Plug (wahlweise): einschalten und warten, Druck bei ausgeschaltetem Drucker starten, nach dem Druck oder bei Leerlauf ausschalten
+- Spaghetti-Erkennung (wahlweise): prüft das Kamerabild während des Drucks lokal, ohne Cloud, und meldet Fehldrucke mit Bild und Pause-Knopf
 - Kamera live oder als Standbild, **drehbar (0/90/180/270°) und spiegelbar**, ohne card-mod
 - Laufender Druck: Vorschaubild, Fortschrittsbalken, Datei, Schicht *x / y*
   (oder Z-Höhe, wenn der Slicer keine Schichtinfo liefert), Restzeit, Fertig-um-Uhrzeit,
@@ -258,11 +260,40 @@ Smart Plug selbst schaltet, umgeht die Prüfungen.
 
 Ein Beispiel steht in [docs/examples.md](docs/examples.md#drucker-morgens-einschalten).
 
+### Spaghetti-Erkennung
+
+Während eines Drucks prüft die Integration alle 10 Sekunden das Kamerabild. Sieht der Druck misslungen aus, zeigt die Karte
+eine Warnung, und du bekommst eine Push-Nachricht mit Bild und den Knöpfen *Pausieren* und *Alles in Ordnung*. **Von selbst
+pausiert sie nie.** Die Bilder bleiben auf deinem Home Assistant.
+
+<img src="docs/spaghetti.png" width="640" alt="Karte mit Verdacht auf Fehldruck und Karte mit aktiver Erkennung">
+
+Das Modell läuft in der App **Print Watch** aus diesem Repository. Sie braucht Home Assistant OS auf einem 64-Bit-Gerät,
+etwa 800 MB Platz und während eines Drucks rund 400 MB Arbeitsspeicher, sonst unter 50 MB.
+
+1. [Dieses Repository im App-Store hinzufügen](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fbggsolar%2Fha-moonraker-printer-card).
+   Von Hand: *Einstellungen → Apps → App Store → ⋮ → Repositories*, dort `https://github.com/bggsolar/ha-moonraker-printer-card` eintragen.
+2. *Print Watch* installieren und starten. Die App wird dabei auf deinem Gerät gebaut, das dauert ein paar Minuten.
+   Einzustellen ist nichts, sie verbindet sich von selbst mit der Integration.
+3. Beim Drucker *Konfigurieren → Spaghetti-Erkennung* einschalten und die Kamera wählen.
+
+Während eines Drucks steht in der Übersicht der Karte, ob die Erkennung läuft. So arbeitet sie:
+
+- Die ersten 5 Minuten eines Drucks werden nicht geprüft, dort stören Reinigungslinie und Aufheizen.
+- Gemeldet wird erst, wenn mehrere Bilder nacheinander verdächtig sind, frühestens nach etwa 40 Sekunden.
+- *Alles in Ordnung* schaltet die Erkennung für den laufenden Druck ab, beim nächsten ist sie wieder da.
+- Wie viele Fehldrucke sie findet, hängt von Kamera und Licht ab. Abgelöste Teile ohne lose Fäden, verstopfte Düsen und
+  Schichtversatz erkennt sie oft nicht. **Sie ersetzt weder Aufsicht noch Rauchmelder.** Ob das Druckbett frei ist, prüft sie nicht.
+
+Für Automationen gibt es den Sensor *Verdacht auf Fehldruck* am Drucker und die Aktion
+`moonraker_printer_card.ignore_warning`. Ein Beispiel, das doch von selbst pausiert, steht in
+[docs/examples.md](docs/examples.md#bei-verdacht-auf-fehldruck-pausieren).
+
 ### Push-Nachrichten
 
 Unter *Konfigurieren → Kamera und Push-Nachrichten* wählst du Handys und Anlässe: Druck fertig, Teil entnehmbar (Bett unter 35 °C),
-Pause (mit Knöpfen zum Fortsetzen und Abbrechen), Fehler, Spule, Wartung, automatisches Ausschalten. Fertig, Pause und Fehler
-kommen mit Kamerabild. Die Fertig-Nachricht nennt den Verbrauch, die Angabe des Slicers und den Rest auf der Spule;
+Pause (mit Knöpfen zum Fortsetzen und Abbrechen), Fehler, Verdacht auf Fehldruck, Spule, Wartung, automatisches Ausschalten. Fertig, Pause, Fehler
+und Fehldruck kommen mit Kamerabild. Die Fertig-Nachricht nennt den Verbrauch, die Angabe des Slicers und den Rest auf der Spule;
 bei mehr als 10 % Abweichung kommt ein Hinweis dazu.
 
 ### Schichtanzeige mit OrcaSlicer
@@ -278,7 +309,8 @@ Ohne diese Angaben zeigt die Karte die aktuelle Z-Höhe.
 ## Releases
 
 Neue Versionen entstehen automatisch: `version` in `manifest.json` und `CARD_VERSION` in der Karte erhöhen, per Pull Request mergen, der Workflow *Release* legt das GitHub-Release `vX.Y.Z` an. HACS meldet es dann als Update.
+Die App *Print Watch* hat eine eigene Version in `print_watch/config.yaml`. Home Assistant meldet ein Update, sobald sie sich ändert.
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Not affiliated with Klipper, Moonraker or any printer vendor.
+MIT, see [LICENSE](LICENSE). The detection model is not part of this repository; the app *Print Watch* downloads it from Obico (AGPL-3.0). Not affiliated with Klipper, Moonraker or any printer vendor.

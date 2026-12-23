@@ -65,6 +65,10 @@ TEXTS = {
         "power_not_off_text": "{error}",
         "power_no_print": "{name}: Druck nicht gestartet",
         "power_no_print_text": "{file}: {error}",
+        "spaghetti": "{name}: Sieht nach Fehldruck aus",
+        "spaghetti_text": "Bitte das Kamerabild ansehen. Der Druck läuft weiter, bis du ihn pausierst.",
+        "pause": "Pausieren",
+        "ignore": "Alles in Ordnung",
     },
     "en": {
         "none": "- none -",
@@ -123,6 +127,10 @@ TEXTS = {
         "power_not_off_text": "{error}",
         "power_no_print": "{name}: print not started",
         "power_no_print_text": "{file}: {error}",
+        "spaghetti": "{name}: looks like a failed print",
+        "spaghetti_text": "Please look at the camera picture. The print goes on until you pause it.",
+        "pause": "Pause",
+        "ignore": "Everything is fine",
     },
 }
 

@@ -4,3 +4,11 @@ updates:
     directory: /
     schedule:
       interval: weekly
+  - package-ecosystem: pip
+    directory: /print_watch
+    schedule:
+      interval: monthly
+  - package-ecosystem: docker
+    directory: /print_watch
+    schedule:
+      interval: monthly

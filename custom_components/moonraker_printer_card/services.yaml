@@ -61,3 +61,7 @@ cancel_start:
 keep_on:
   fields:
     config_entry_id: *entry
+
+ignore_warning:
+  fields:
+    config_entry_id: *entry

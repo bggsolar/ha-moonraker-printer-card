@@ -1,0 +1,15 @@
+name: Print Watch
+version: "1.0.0"
+slug: print_watch
+description: Looks for failed prints (spaghetti) in camera pictures, for the Moonraker Printer Card integration. Works offline.
+url: https://github.com/bggsolar/ha-moonraker-printer-card/tree/main/print_watch
+arch:
+  - amd64
+  - aarch64
+homeassistant: "2026.2.0"
+startup: application
+boot: auto
+init: true
+# No ports: only Home Assistant and other apps can reach it, and they need the token.
+discovery:
+  - moonraker_printer_card

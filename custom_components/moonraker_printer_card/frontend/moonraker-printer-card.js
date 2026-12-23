@@ -6,7 +6,7 @@
  * MIT License
  */
 
-const CARD_VERSION = "0.9.0";
+const CARD_VERSION = "0.9.1";
 
 const T = {
   de: {

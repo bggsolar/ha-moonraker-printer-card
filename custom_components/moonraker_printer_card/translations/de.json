@@ -87,14 +87,17 @@
         "description": "Freiwillig. Mit einem Smart Plug kann die Karte den Drucker einschalten, auf ihn warten und danach drucken. Ob er nach dem Druck ausgeht, stellst du in der Karte ein.",
         "data": {
           "power_switch": "Smart Plug des Druckers",
-          "off_temperature": "Nach dem Druck ausschalten, wenn Düse und Bett kälter sind als",
-          "off_delay": "Nach dem Druck mindestens warten",
-          "idle_off": "Ohne Druck ausschalten nach",
-          "shutdown": "Vor dem Ausschalten herunterfahren"
+          "off_temperature": "Nach dem Druck ausschalten unter",
+          "off_delay": "Nach dem Druck ausschalten frühestens nach",
+          "idle_off": "Ausschalten nach Leerlauf",
+          "shutdown": "Drucker vor dem Ausschalten herunterfahren"
         },
         "data_description": {
-          "idle_off": "0 = aus. 5 Minuten vorher kommt eine Nachricht mit dem Knopf „Anlassen“.",
-          "shutdown": "Fährt das System des Druckers erst sauber herunter. Danach startet er nur, wenn der Smart Plug aus- und wieder eingeschaltet wird."
+          "power_switch": "Für den Ein/Aus-Knopf der Karte und alles darunter. Leer = nicht benutzen.",
+          "off_temperature": "Düse und Bett müssen kälter sein als dieser Wert. Gilt nur, wenn „Nach dem Druck ausschalten“ in der Karte eingeschaltet ist.",
+          "off_delay": "Mindestzeit zwischen Druckende und Ausschalten.",
+          "idle_off": "Minuten ohne Druck und ohne Heizung, auch direkt nach dem Einschalten. 5 Minuten vorher kommt eine Nachricht mit dem Knopf „Anlassen“. 0 = aus.",
+          "shutdown": "Fährt den Drucker herunter, wartet, bis er weg ist, und schaltet dann den Smart Plug aus. Reagiert er nicht, wird nach etwa einer Minute trotzdem ausgeschaltet."
         }
       }
     },

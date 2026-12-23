@@ -69,7 +69,8 @@ Ohne HACS: `custom_components/moonraker_printer_card` nach `/config/custom_compo
 
 Home Assistant neu starten, möglichst nicht während eines Drucks. Browser und App behalten die alte Karte oft im
 Zwischenspeicher: im Browser mit Strg + F5 neu laden, die App ganz schließen und neu öffnen. Typisches Zeichen ist die
-Meldung *Custom element doesn't exist* bei einer Karte, die mit dem Update neu dazugekommen ist.
+Meldung *Custom element doesn't exist* bei einer Karte, die mit dem Update neu dazugekommen ist, oder Felder unter
+*Konfigurieren*, die leer sind oder `power_switch` statt „Smart Plug des Druckers“ heißen.
 
 ### Umstieg von 0.4.0 oder älter
 

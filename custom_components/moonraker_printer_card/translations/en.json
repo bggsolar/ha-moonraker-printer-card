@@ -87,14 +87,17 @@
         "description": "Optional. With a smart plug the card can switch the printer on, wait for it and then print. Whether it goes off after a print is set in the card.",
         "data": {
           "power_switch": "Smart plug of the printer",
-          "off_temperature": "After a print, switch off once nozzle and bed are colder than",
-          "off_delay": "After a print, wait at least",
-          "idle_off": "Without a print, switch off after",
-          "shutdown": "Shut down before switching off"
+          "off_temperature": "Switch off after a print below",
+          "off_delay": "Switch off after a print no sooner than",
+          "idle_off": "Switch off after idle",
+          "shutdown": "Shut the printer down before switching off"
         },
         "data_description": {
-          "idle_off": "0 = off. 5 minutes before, a message with the button “Keep on” is sent.",
-          "shutdown": "Lets the system of the printer end properly. After that it only starts when the smart plug goes off and on again."
+          "power_switch": "For the on/off button of the card and everything below. Empty = not used.",
+          "off_temperature": "Nozzle and bed have to be colder than this. Only applies if “Switch off after a print” is turned on in the card.",
+          "off_delay": "Minimum time between the end of the print and switching off.",
+          "idle_off": "Minutes without printing or heating, also right after switching on. 5 minutes before, a message with the button “Keep on” is sent. 0 = off.",
+          "shutdown": "Shuts the printer down, waits until it is gone and then switches the smart plug off. If it does not react, the plug goes off after about a minute anyway."
         }
       }
     },

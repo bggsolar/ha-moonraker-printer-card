@@ -68,7 +68,8 @@ and continue with step 3.
 
 Restart Home Assistant, preferably not during a print. Browser and app often keep the old card in their cache: reload
 the browser with Ctrl + F5, close the app completely and open it again. A typical sign is the message
-*Custom element doesn't exist* for a card that is new in the update.
+*Custom element doesn't exist* for a card that is new in the update, or fields under *Configure* that are empty or called
+`power_switch` instead of “Smart plug of the printer”.
 
 ### Coming from 0.4.0 or older
 

@@ -125,9 +125,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         power(call).keep_on()
 
     async def ignore_warning(call: ServiceCall) -> None:
-        if (watch := printer(call).watch) is None:
-            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_watch")
-        watch.ignore()
+        printer(call).watch.ignore()
 
     wait = {vol.Optional("wait", default=False): cv.boolean}
     for name, action, fields in (
@@ -156,7 +154,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: PrinterEntry) -> bool:
 
 
 async def _reload(hass: HomeAssistant, entry: PrinterEntry) -> None:
-    await hass.config_entries.async_reload(entry.entry_id)
+    if entry.state is not ConfigEntryState.LOADED or not entry.runtime_data.take_over_options():
+        await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: PrinterEntry) -> bool:

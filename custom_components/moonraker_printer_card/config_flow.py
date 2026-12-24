@@ -43,7 +43,7 @@ from .const import (
 )
 from .label import MARKLIFE, spoolman_url
 from .printer import printer_prefix
-from .watch import async_set_app
+from .watch import async_set_app, with_event
 
 
 def _default_camera(hass: HomeAssistant, device_id: str) -> str | None:
@@ -201,7 +201,7 @@ class PrinterOptionsFlow(OptionsFlow):
     def _add_event(self, event: str, user_input: dict[str, Any]) -> None:
         """Switch on messages of a kind that did not exist yet when the others were chosen."""
         if (events := self.config_entry.options.get(CONF_EVENTS)) is not None:
-            user_input[CONF_EVENTS] = [*(e for e in events if e != event), event]
+            user_input[CONF_EVENTS] = with_event(events, event)
 
     async def async_step_labels(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Label printer, or a script that prints."""

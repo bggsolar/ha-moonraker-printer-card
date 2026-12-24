@@ -6,7 +6,7 @@
  * MIT License
  */
 
-const CARD_VERSION = "0.10.0";
+const CARD_VERSION = "0.10.1";
 
 const T = {
   de: {
@@ -20,7 +20,7 @@ const T = {
     estop: "NOT-AUS", confirmEstop: "Not-Aus auslösen? Danach ist ein Firmware-Neustart nötig.",
     jobs: "Drucke", printTime: "Druckzeit", longest: "Längster Druck", stats: "Statistik",
     noDevice: "Bitte im Editor einen Moonraker-Drucker auswählen.",
-    notFound: "Keine Moonraker-Entitäten gefunden für",
+    notFound: "Keine Moonraker-Entitäten gefunden für", haStarting: "Home Assistant startet noch. Der Drucker erscheint gleich.",
     temps: "Temperaturen", controls: "Steuerung", camOff: "Kamera nicht erreichbar",
     edDevice: "Drucker (Moonraker-Gerät)", edPrefix: "oder Entitäts-Präfix (z. B. mein_drucker)",
     edName: "Name", edCamera: "Kamera", edRotate: "Kamera drehen", edFlip: "Kamera spiegeln",
@@ -39,6 +39,8 @@ const T = {
     powerOff: "Drucker ausschalten?", powerBusy: "Während des Drucks nicht ausschaltbar.", powerHot: "Die Düse ist noch heiß. Trotzdem ausschalten?",
     isOff: "Der Drucker ist aus.", onWait: "Einschalten und warten", starting: "Wird eingeschaltet, wartet auf den Drucker …", thenPrint: "Danach startet:", noStart: "Druck nicht starten",
     stoppingPower: "Wird heruntergefahren und ausgeschaltet …", offWaiting: "Geht aus, sobald Düse und Bett unter {t} °C sind.", keepOn: "Anlassen", spaghetti: "Sieht nach Fehldruck aus. Bitte das Kamerabild ansehen.", spOk: "Alles in Ordnung",
+    spTitle: "Spaghetti-Erkennung", spSwitch: "Drucke überwachen", spSens: "Empfindlichkeit", spLow: "Niedrig", spNormal: "Normal", spHigh: "Hoch",
+    spLevel: "Aktueller Verdacht", spIdle: "Beginnt mit dem nächsten Druck, nach 5 Minuten.", spPaused: "Der Druck ist pausiert.", spNote: "Hoch meldet früher, aber auch öfter falsch.",
     spWatch: "Spaghetti-Erkennung aktiv", spWait: "Spaghetti-Erkennung beginnt nach 5 Minuten", spOff: "Spaghetti-Erkennung für diesen Druck aus",
     spFail: "Spaghetti-Erkennung: Das Kamerabild lässt sich gerade nicht prüfen.", spApp: "Spaghetti-Erkennung: Die App „Print Watch“ fehlt oder wurde noch nie gestartet.", spCam: "Spaghetti-Erkennung: Es ist keine Kamera gewählt.", autoOff: "Nach dem Druck ausschalten",
     goOn: "Einschalten und drucken", goWait: "Warten und drucken", savedFiles: "Der Drucker ist aus. Das ist die zuletzt geladene Liste.",
@@ -73,7 +75,7 @@ const T = {
     estop: "E-STOP", confirmEstop: "Trigger emergency stop? A firmware restart is needed afterwards.",
     jobs: "Prints", printTime: "Print time", longest: "Longest print", stats: "Statistics",
     noDevice: "Please pick a Moonraker printer in the editor.",
-    notFound: "No Moonraker entities found for",
+    notFound: "No Moonraker entities found for", haStarting: "Home Assistant is still starting. The printer will appear shortly.",
     temps: "Temperatures", controls: "Controls", camOff: "Camera not reachable",
     edDevice: "Printer (Moonraker device)", edPrefix: "or entity prefix (e.g. my_printer)",
     edName: "Name", edCamera: "Camera", edRotate: "Rotate camera", edFlip: "Mirror camera",
@@ -92,6 +94,8 @@ const T = {
     powerOff: "Switch the printer off?", powerBusy: "Cannot be switched off while printing.", powerHot: "The nozzle is still hot. Switch off anyway?",
     isOff: "The printer is off.", onWait: "Switch on and wait", starting: "Switching on, waiting for the printer …", thenPrint: "Starts after that:", noStart: "Do not start the print",
     stoppingPower: "Shutting down and switching off …", offWaiting: "Goes off once nozzle and bed are below {t} °C.", keepOn: "Keep on", spaghetti: "This looks like a failed print. Please check the camera picture.", spOk: "Everything is fine",
+    spTitle: "Spaghetti detection", spSwitch: "Watch prints", spSens: "Sensitivity", spLow: "Low", spNormal: "Normal", spHigh: "High",
+    spLevel: "Current suspicion", spIdle: "Starts with the next print, after 5 minutes.", spPaused: "The print is paused.", spNote: "High reports earlier, but is also wrong more often.",
     spWatch: "Spaghetti detection active", spWait: "Spaghetti detection starts after 5 minutes", spOff: "Spaghetti detection is off for this print",
     spFail: "Spaghetti detection: the camera picture cannot be checked right now.", spApp: "Spaghetti detection: the app “Print Watch” is missing or was never started.", spCam: "Spaghetti detection: no camera is selected.", autoOff: "Switch off after a print",
     goOn: "Switch on and print", goWait: "Wait and print", savedFiles: "The printer is off. This is the list from last time.",
@@ -224,6 +228,8 @@ function resolveEntities(hass, prefix, config) {
     plug,
     autoOff: ownSwitch("auto_off"),
     spaghetti,
+    watch: ownSwitch("watch"),
+    sensitivity: Object.keys(hass.states).find((id) => id.startsWith("select.") && hass.states[id].attributes.sensitivity_of === p) || null,
     power: plug || pick(config.power_entity),
     fwBtn: pick(`button.${p}_firmware_restart`),
     shutdownBtn: pick(`button.${p}_host_shutdown`),
@@ -274,7 +280,7 @@ function fmtEta(hass, id) {
   return d.toDateString() === new Date().toDateString() ? time : `${tr(hass, "tomorrow")} ${time}`;
 }
 
-const CLICKS = ["press", "toggle", "step", "more", "lockmore", "lock", "done", "tab", "files", "print", "dlg", "preset", "power", "plug", "maintcfg", "scan", "spok"];
+const CLICKS = ["press", "toggle", "step", "more", "lockmore", "lock", "done", "tab", "files", "print", "dlg", "preset", "power", "plug", "maintcfg", "scan", "spok", "sens"];
 
 class MoonrakerPrinterCard extends HTMLElement {
   static getConfigElement() {
@@ -355,7 +361,9 @@ class MoonrakerPrinterCard extends HTMLElement {
     const e = resolveEntities(hass, prefix, this._config);
     this._e = e;
     if (!e.state) {
-      head.innerHTML = `<div class="warn">${esc(tr(hass, "notFound"))} „${esc(prefix)}“</div>`;
+      // Entities of a printer that is off only appear at the very end of the start
+      const starting = hass.config?.state && hass.config.state !== "RUNNING";
+      head.innerHTML = `<div class="warn">${starting ? esc(tr(hass, "haStarting")) : `${esc(tr(hass, "notFound"))} „${esc(prefix)}“`}</div>`;
       body.innerHTML = "";
       return;
     }
@@ -363,7 +371,7 @@ class MoonrakerPrinterCard extends HTMLElement {
     // Re-render only when a relevant state changed
     const ids = Object.values(e).flat().flatMap((x) => (x && typeof x === "object" ? Object.values(x) : [x])).filter(Boolean);
     const sig = ids.map((id) => `${hass.states[id]?.state}|${hass.states[id]?.attributes?.entity_picture || ""}`).join(";")
-      + JSON.stringify(hass.states[e.maint]?.attributes?.items || "") + JSON.stringify(hass.states[e.plug]?.attributes || "") + (hass.states[e.spaghetti]?.attributes?.phase || "");
+      + JSON.stringify(hass.states[e.maint]?.attributes?.items || "") + JSON.stringify(hass.states[e.plug]?.attributes || "") + ["phase", "level"].map((k) => hass.states[e.spaghetti]?.attributes?.[k]).join();
     if (!force && sig === this._sig) return;
     this._sig = sig;
 
@@ -375,11 +383,11 @@ class MoonrakerPrinterCard extends HTMLElement {
       overview: () => this._renderRecover(e) + this._renderPower(e) + this._renderAlarm(e) + this._renderJob(e) + this._renderWatch(e) + this._renderSpool(e) + this._renderAutoOff(e),
       control: () => this._renderTemps(e) + this._renderControls(e),
       files: () => "",
-      system: () => this._renderMaint(e) + this._renderStats(e) + this._renderSystem(e),
+      system: () => this._renderMaint(e) + this._renderWatchSettings(e) + this._renderStats(e) + this._renderSystem(e),
     };
     body.innerHTML = tab
       ? parts[tab]()
-      : parts.overview() + parts.control() + this._renderMaint(e) + this._renderStats(e);
+      : parts.overview() + parts.control() + this._renderMaint(e) + this._renderWatchSettings(e) + this._renderStats(e);
     this._renderExtra();
   }
 
@@ -456,6 +464,24 @@ class MoonrakerPrinterCard extends HTMLElement {
       failing: ["mdi:eye-remove-outline", "spFail"], no_app: ["mdi:eye-remove-outline", "spApp"], no_camera: ["mdi:eye-remove-outline", "spCam"],
     }[hass.states[e.spaghetti].attributes.phase] || [];
     return label ? `<div class="watch"><ha-icon icon="${icon}"></ha-icon><span>${esc(tr(hass, label))}</span></div>` : "";
+  }
+
+  /* Switch and sensitivity of the spaghetti detection */
+  _renderWatchSettings(e) {
+    const hass = this._hass;
+    if (!e.watch) return "";
+    const on = hassState(hass, e.watch) === "on";
+    const a = hass.states[e.spaghetti]?.attributes || {};
+    const level = hassState(hass, e.sensitivity);
+    const note = !on ? "" : a.phase === "watching" ? `${tr(hass, "spLevel")}: ${a.level} %`
+      : tr(hass, { idle: "spIdle", paused: "spPaused", waiting: "spWait", ignored: "spOff", failing: "spFail", no_app: "spApp", no_camera: "spCam" }[a.phase] || "spIdle");
+    return `<div class="section"><div class="stitle">${esc(tr(hass, "spTitle"))}</div>
+      <button class="swrow" role="switch" aria-checked="${on}" data-toggle="${esc(e.watch)}">
+        <ha-icon icon="mdi:eye-outline"></ha-icon><span>${esc(tr(hass, "spSwitch"))}</span><i class="sw ${on ? "on" : ""}"></i></button>
+      ${note ? `<div class="spnote">${esc(note)}</div>` : ""}
+      ${on && e.sensitivity ? `<div class="spsens"><span>${esc(tr(hass, "spSens"))}</span>${["low", "normal", "high"].map((x) =>
+        `<button class="chip ${x === level ? "sel" : ""}" aria-pressed="${x === level}" data-sens="${x}">${esc(tr(hass, `sp${x[0].toUpperCase()}${x.slice(1)}`))}</button>`).join("")}</div>
+      <div class="spnote">${esc(tr(hass, "spNote"))}</div>` : ""}</div>`;
   }
 
   _renderAutoOff(e) {
@@ -1236,6 +1262,7 @@ class MoonrakerPrinterCard extends HTMLElement {
     if (d.maintcfg) return this._askMaint(d.maintcfg);
     if (d.power) return this._togglePower();
     if (d.plug) return this._plugCall(d.plug);
+    if (d.sens) return hass.callService("select", "select_option", { entity_id: this._e.sensitivity, option: d.sens });
     if (d.spok) {
       hass.callService("moonraker_printer_card", "ignore_warning",
         { config_entry_id: hass.states[this._e.spaghetti].attributes.config_entry_id });
@@ -1335,6 +1362,10 @@ ha-card { overflow: hidden; }
 .pnote span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .pnote.alarm { color: var(--error-color, #f44336); font-weight: 600; }
 .watch { display: flex; align-items: center; gap: 8px; margin-top: -4px; padding: 0 16px 14px; font-size: 0.85em; color: var(--secondary-text-color); }
+.spnote { font-size: .85em; color: var(--secondary-text-color); margin: 6px 0 0 30px; }
+.spsens { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0 30px; }
+.spsens span { flex: 1; min-width: 100px; }
+.spsens .chip { padding: 7px 12px; }
 .watch ha-icon { --mdc-icon-size: 18px; flex: none; }
 .swrow { display: flex; align-items: center; gap: 10px; width: 100%; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; }
 .swrow span { flex: 1; }

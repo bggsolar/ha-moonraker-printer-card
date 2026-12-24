@@ -1,16 +1,16 @@
-"""Power of the printer and whether it goes off after a print; only with a smart plug."""
+"""Spaghetti detection, and with a smart plug the power of the printer and whether it goes off after a print."""
 
 from __future__ import annotations
 
 from typing import Any
 
 from homeassistant.components.switch import SwitchDeviceClass, SwitchEntity
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import PrinterEntry
-from .const import DOMAIN
 from .entity import PrinterEntity
 from .power import Power
 from .printer import Printer
@@ -19,15 +19,40 @@ from .printer import Printer
 async def async_setup_entry(
     hass: HomeAssistant, entry: PrinterEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
-    """Add both switches, or remove them if the plug was taken out of the options."""
+    """Add the switches; those of the plug are removed if it was taken out of the options."""
     printer = entry.runtime_data
+    async_add_entities([WatchSwitch(printer, "watch")])
     if printer.power:
         async_add_entities([PowerSwitch(printer, printer.power), AutoOffSwitch(printer, printer.power)])
         return
     entities = er.async_get(hass)
     for entity in er.async_entries_for_config_entry(entities, entry.entry_id):
-        if entity.domain == "switch" and entity.platform == DOMAIN:
+        if entity.unique_id in (f"{entry.entry_id}_power", f"{entry.entry_id}_auto_off"):
             entities.async_remove(entity.entity_id)
+
+
+class WatchSwitch(PrinterEntity, SwitchEntity):
+    """Spaghetti detection on or off."""
+
+    _attr_entity_category = EntityCategory.CONFIG
+
+    @property
+    def is_on(self) -> bool:
+        """Chosen by the user."""
+        return self.printer.watch.enabled
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """For the card."""
+        return {"printer_prefix": self.printer.prefix, "printer_switch": "watch"}
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Also in the middle of a print."""
+        self.printer.watch.set_enabled(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """No checks any more."""
+        self.printer.watch.set_enabled(False)
 
 
 class PowerSwitch(PrinterEntity, SwitchEntity):

@@ -277,7 +277,9 @@ etwa 800 MB Platz und während eines Drucks rund 400 MB Arbeitsspeicher, sonst u
    Einzustellen ist nichts, sie verbindet sich von selbst mit der Integration.
 3. Beim Drucker *Konfigurieren → Spaghetti-Erkennung* einschalten und die Kamera wählen.
 
-Während eines Drucks steht in der Übersicht der Karte, ob die Erkennung läuft. So arbeitet sie:
+Danach lassen sich Erkennung und Empfindlichkeit auch in der Karte unter *System* umstellen, sogar mitten im Druck. Dort
+steht auch der aktuelle Verdacht in Prozent, bei 100 % kommt die Meldung. Während eines Drucks zeigt die Übersicht, ob die
+Erkennung läuft. So arbeitet sie:
 
 - Die ersten 5 Minuten eines Drucks werden nicht geprüft, dort stören Reinigungslinie und Aufheizen.
 - Gemeldet wird erst, wenn mehrere Bilder nacheinander verdächtig sind, frühestens nach etwa 40 Sekunden.

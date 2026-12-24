@@ -1,4 +1,4 @@
-"""Selection of the loaded spool and of the label layout."""
+"""Selection of the loaded spool, of the sensitivity of the spaghetti detection and of the label layout."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ from datetime import timedelta
 from typing import Any
 
 from homeassistant.components.select import SelectEntity
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
@@ -14,7 +15,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from . import PrinterEntry
-from .const import CONF_LABEL_PRINTER, CONF_LABEL_SCRIPT, CONF_LABEL_URL, DOMAIN
+from .const import CONF_LABEL_PRINTER, CONF_LABEL_SCRIPT, CONF_LABEL_URL, DOMAIN, SENSITIVITIES
 from .entity import PrinterEntity
 from .label import label_entry, spoolman_url
 from .layout import async_designs, design_name
@@ -28,7 +29,8 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: PrinterEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
     """Add the spool selection, and the label layout where the built-in print is used."""
-    async_add_entities([SpoolSelect(entry.runtime_data, "spool")])
+    printer = entry.runtime_data
+    async_add_entities([SpoolSelect(printer, "spool"), SensitivitySelect(printer, "sensitivity")])
 
     unique_id = f"{entry.entry_id}_label_layout"
     device = dr.async_get(hass).async_get(entry.options.get(CONF_LABEL_PRINTER) or "")
@@ -61,6 +63,27 @@ class SpoolSelect(PrinterEntity, SelectEntity):
     async def async_select_option(self, option: str) -> None:
         """Change the loaded spool."""
         await self.printer.async_select_spool(option)
+
+
+class SensitivitySelect(PrinterEntity, SelectEntity):
+    """How easily the spaghetti detection reports a print."""
+
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_options = list(SENSITIVITIES)
+
+    @property
+    def current_option(self) -> str:
+        """Chosen level."""
+        return self.printer.watch.sensitivity
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """For the card; not printer_prefix, which marks the spool selection."""
+        return {"sensitivity_of": self.printer.prefix}
+
+    async def async_select_option(self, option: str) -> None:
+        """Also in the middle of a print."""
+        self.printer.watch.set_sensitivity(option)
 
 
 class LayoutSelect(SelectEntity, RestoreEntity):

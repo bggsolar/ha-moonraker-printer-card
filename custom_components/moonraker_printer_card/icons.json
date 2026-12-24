@@ -2,11 +2,13 @@
   "entity": {
     "binary_sensor": { "spaghetti": { "default": "mdi:noodles" } },
     "select": {
+      "sensitivity": { "default": "mdi:tune" },
       "spool": { "default": "mdi:printer-3d-nozzle" },
       "label_layout": { "default": "mdi:label-outline" }
     },
     "sensor": { "maintenance": { "default": "mdi:wrench-clock" } },
     "switch": {
+      "watch": { "default": "mdi:noodles" },
       "power": { "default": "mdi:power" },
       "auto_off": { "default": "mdi:power-sleep" }
     }

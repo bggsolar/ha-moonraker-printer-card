@@ -276,7 +276,9 @@ of disk space and about 400 MB of memory during a print, otherwise less than 50 
    There is nothing to set, it connects to the integration by itself.
 3. Switch on *Configure → Spaghetti detection* of the printer and select the camera.
 
-During a print the overview of the card tells whether the detection is running. This is how it works:
+After that you can also change detection and sensitivity in the card under *System*, even in the middle of a print. It also
+shows the current suspicion in percent; the message comes at 100 %. During a print the overview tells whether the detection
+is running. This is how it works:
 
 - The first 5 minutes of a print are not checked, purge line and heating up would disturb it.
 - It only reports when several pictures in a row are suspicious, after about 40 seconds at the earliest.

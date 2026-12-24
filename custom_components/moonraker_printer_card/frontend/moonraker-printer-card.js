@@ -891,7 +891,7 @@ class MoonrakerPrinterCard extends HTMLElement {
       .join("");
     const runout = e.runout
       .map((id) => {
-        const ok = hass.states[id].state === "on";
+        const ok = hass.states[id].state !== "off"; // a printer that is off reports nothing
         return `<span class="chip ${ok ? "" : "bad"}" data-more="${esc(id)}" title="${esc(tr(hass, "filament"))}">
           <ha-icon icon="${ok ? "mdi:printer-3d-nozzle" : "mdi:printer-3d-nozzle-alert"}"></ha-icon></span>`;
       })

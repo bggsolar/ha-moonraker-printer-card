@@ -31,6 +31,8 @@ from .const import (
     CONF_SENSITIVITY,
     CONF_SHUTDOWN,
     CONF_WATCH,
+    CONF_WATCH_SOUND,
+    CONF_WATCH_PAUSE,
     DEFAULT_OFF_DELAY,
     DEFAULT_OFF_TEMP,
     DEFAULT_SENSITIVITY,
@@ -185,13 +187,16 @@ class PrinterOptionsFlow(OptionsFlow):
             if not user_input[CONF_WATCH] or user_input.get(CONF_CAMERA):
                 if user_input[CONF_WATCH] and not options.get(CONF_WATCH):
                     self._add_event(EVENT_SPAGHETTI, user_input)
-                return self._save((CONF_WATCH, CONF_CAMERA, CONF_SENSITIVITY), user_input)
+                return self._save(
+                    (CONF_WATCH, CONF_CAMERA, CONF_SENSITIVITY, CONF_WATCH_SOUND, CONF_WATCH_PAUSE), user_input)
             errors[CONF_CAMERA] = "no_camera"
         schema = vol.Schema({
             vol.Required(CONF_WATCH, default=False): selector.BooleanSelector(),
             vol.Optional(CONF_CAMERA): selector.EntitySelector(selector.EntitySelectorConfig(domain="camera")),
             vol.Required(CONF_SENSITIVITY, default=DEFAULT_SENSITIVITY): selector.SelectSelector(
                 selector.SelectSelectorConfig(options=list(SENSITIVITIES), translation_key="sensitivity")),
+            vol.Required(CONF_WATCH_SOUND, default=False): selector.BooleanSelector(),
+            vol.Required(CONF_WATCH_PAUSE, default=False): selector.BooleanSelector(),
         })
         return self.async_show_form(
             step_id="watch", errors=errors,

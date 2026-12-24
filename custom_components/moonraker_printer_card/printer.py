@@ -63,6 +63,7 @@ from .const import (
     MAINTENANCE,
 )
 from .gcode import FIELDS, async_details
+from .job import Job
 from .places import places_of, u1_sensors, u1_spools
 from .power import Power, check_file
 from .texts import text
@@ -143,6 +144,7 @@ class Printer:
         self._details: dict[tuple[Any, ...], dict[str, Any]] = {}  # read from files on the printer
         self.power = Power(self) if entry.options.get(CONF_POWER_SWITCH) else None
         self.watch = Watch(self)
+        self.job = Job(self)
         self.fixed_options = self._fixed_options()
 
     # --- setup -----------------------------------------------------------
@@ -183,7 +185,7 @@ class Printer:
         ]
         if self.power:
             self._unsubs += self.power.start()
-        self._unsubs += self.watch.start()
+        self._unsubs += self.watch.start() + self.job.start()
         if sensors := self._filament_sensors():
             self._unsubs.append(async_track_state_change_event(hass, sensors, self._on_filament))
 
@@ -255,6 +257,17 @@ class Printer:
     def print_state(self) -> str:
         """State of the print."""
         return self._state("current_print_state")
+
+    @property
+    def filename(self) -> str:
+        """File that is being printed."""
+        file = self._state("filename")
+        return "" if file in ("unavailable", "unknown") else file
+
+    @property
+    def extruded(self) -> bool:
+        """The first line has been printed."""
+        return (number(self._state("filament_used")) or 0) > 0
 
     @property
     def klipper_state(self) -> str:
@@ -480,8 +493,8 @@ class Printer:
         if action == "IGNORE":
             self.watch.ignore()
             return
-        if action == "PAUSE" and self._state("current_print_state") == "printing":
-            self._run(self._press("pause_print"))
+        if action == "PAUSE":
+            self.pause()
             return
         paused = self._state("current_print_state") == "paused"
         if action == "MATERIAL_OK":
@@ -910,6 +923,12 @@ class Printer:
         return self._action(name)
 
     @callback
+    def pause(self) -> None:
+        """Pause a running print."""
+        if self.print_state == "printing":
+            self._run(self._press("pause_print"))
+
+    @callback
     def push(self, event: str, title: str, message: str, **more: Any) -> None:
         """Send a notification if its kind is switched on."""
         self._push(event, title, message, **more)
@@ -934,7 +953,7 @@ class Printer:
 
     @callback
     def _push(
-        self, event: str, title: str, message: str, *, urgent: bool = False,
+        self, event: str, title: str, message: str, *, urgent: bool = False, critical: bool = False, sound: bool = True,
         actions: list[dict[str, str]] | None = None, image: bool = False, tag: str = "print",
     ) -> None:
         if event not in self._events:
@@ -944,6 +963,12 @@ class Printer:
             "actions": actions or [],
             "push": {"interruption-level": "time-sensitive" if urgent else "active"},
         }
+        if critical:  # comes through every focus; its sound ignores the mute switch, so it is either loud or none
+            loud = {"name": "default", "critical": 1, "volume": 1.0}
+            data["push"] = {"interruption-level": "critical", "sound": loud if sound else "none"}
+            data |= {"ttl": 0, "priority": "high"}
+            if sound:
+                data["channel"] = "alarm_stream"  # Android: like the alarm clock
         if image and (camera := self.entry.options.get(CONF_CAMERA)):
             data["image"] = f"/api/camera_proxy/{camera}"
         self._send({"title": title, "message": message, "data": data})

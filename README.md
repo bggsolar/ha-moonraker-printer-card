@@ -265,7 +265,7 @@ Ein Beispiel steht in [docs/examples.md](docs/examples.md#drucker-morgens-einsch
 
 Während eines Drucks prüft die Integration alle 10 Sekunden das Kamerabild. Sieht der Druck misslungen aus, zeigt die Karte
 eine Warnung, und du bekommst eine Push-Nachricht mit Bild und den Knöpfen *Pausieren* und *Alles in Ordnung*. **Von selbst
-pausiert sie nie.** Die Bilder bleiben auf deinem Home Assistant.
+pausiert sie nur, wenn du das einschaltest.** Die Bilder bleiben auf deinem Home Assistant.
 
 <img src="docs/spaghetti.png" width="640" alt="Karte mit Verdacht auf Fehldruck und Karte mit aktiver Erkennung">
 
@@ -284,13 +284,18 @@ Erkennung läuft. So arbeitet sie:
 
 - Die ersten 5 Minuten eines Drucks werden nicht geprüft, dort stören Reinigungslinie und Aufheizen.
 - Gemeldet wird erst, wenn mehrere Bilder nacheinander verdächtig sind, frühestens nach etwa 40 Sekunden.
+- Die Nachricht ist kritisch und kommt auch bei „Nicht stören“ an. Mit dem Schalter *Kritische Nachricht mit Ton* (ab Werk aus)
+  hat sie auch bei stummem iPhone einen Ton, ohne ihn kommt sie auf dem iPhone lautlos. Die Home-Assistant-App muss dafür in
+  den iOS-Einstellungen kritische Hinweise senden dürfen.
+- *Bei Verdacht automatisch pausieren* (ab Werk aus) hält den Druck beim ersten Verdacht einmal an. Setzt du ihn fort, wird
+  derselbe Druck nicht noch einmal pausiert. Schalte es erst ein, wenn einige Drucke ohne Fehlalarm gelaufen sind: Eine Pause
+  kann eine Stelle am Teil hinterlassen, und nach langer Pause kann Klipper die Heizungen abschalten.
 - *Alles in Ordnung* schaltet die Erkennung für den laufenden Druck ab, beim nächsten ist sie wieder da.
 - Wie viele Fehldrucke sie findet, hängt von Kamera und Licht ab. Abgelöste Teile ohne lose Fäden, verstopfte Düsen und
   Schichtversatz erkennt sie oft nicht. **Sie ersetzt weder Aufsicht noch Rauchmelder.** Ob das Druckbett frei ist, prüft sie nicht.
 
 Für Automationen gibt es den Sensor *Verdacht auf Fehldruck* am Drucker und die Aktion
-`moonraker_printer_card.ignore_warning`. Ein Beispiel, das doch von selbst pausiert, steht in
-[docs/examples.md](docs/examples.md#bei-verdacht-auf-fehldruck-pausieren).
+`moonraker_printer_card.ignore_warning`.
 
 ### Push-Nachrichten
 
@@ -301,13 +306,16 @@ bei mehr als 10 % Abweichung kommt ein Hinweis dazu.
 
 ### Schichtanzeige mit OrcaSlicer
 
-Viele Klipper-Firmwares bekommen die Schichtzahl nur, wenn der Slicer sie meldet.
-In OrcaSlicer unter *Druckereinstellungen → Machine G-code*:
+Viele Klipper-Firmwares bekommen die Schichtzahl nur, wenn der Slicer sie meldet. Fehlt sie, rechnet die Integration sie
+selbst aus: Sie liest Schichthöhe und Schichtzahl am Druckbeginn aus der Druckdatei und fragt alle 10 Sekunden die Höhe der
+Düse ab. Auch das Vorschaubild holt sie aus der Datei. Beides gibt es als Entitäten *Schicht aus der Druckdatei* und
+*Vorschau des Drucks*. Du musst dafür nichts einstellen.
+
+Bei variabler Schichthöhe und bei Objekten, die nacheinander gedruckt werden, zeigt die Karte nur die Höhe. Hier hilft
+OrcaSlicer unter *Druckereinstellungen → Machine G-code*:
 
 - Ende des Start-G-Codes: `SET_PRINT_STATS_INFO TOTAL_LAYER=[total_layer_count]`
 - Layer change G-code: `SET_PRINT_STATS_INFO CURRENT_LAYER={layer_num + 1}`
-
-Ohne diese Angaben zeigt die Karte die aktuelle Z-Höhe.
 
 ## Releases
 

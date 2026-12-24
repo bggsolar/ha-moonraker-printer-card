@@ -6,7 +6,7 @@
  * MIT License
  */
 
-const CARD_VERSION = "0.11.0";
+const CARD_VERSION = "0.12.0";
 
 const T = {
   de: {
@@ -40,7 +40,7 @@ const T = {
     isOff: "Der Drucker ist aus.", onWait: "Einschalten und warten", starting: "Wird eingeschaltet, wartet auf den Drucker …", thenPrint: "Danach startet:", noStart: "Druck nicht starten",
     stoppingPower: "Wird heruntergefahren und ausgeschaltet …", offWaiting: "Geht aus, sobald Düse und Bett unter {t} °C sind.", keepOn: "Anlassen", spaghetti: "Sieht nach Fehldruck aus. Bitte das Kamerabild ansehen.", spOk: "Alles in Ordnung",
     spTitle: "Spaghetti-Erkennung", spSwitch: "Drucke überwachen", spSens: "Empfindlichkeit", spLow: "Niedrig", spNormal: "Normal", spHigh: "Hoch",
-    spLevel: "Aktueller Verdacht", spIdle: "Beginnt mit dem nächsten Druck, nach 5 Minuten.", spPaused: "Der Druck ist pausiert.", spNote: "Hoch meldet früher, aber auch öfter falsch.",
+    spLevel: "Aktueller Verdacht", spIdle: "Beginnt mit dem nächsten Druck, nach 5 Minuten.", spPaused: "Der Druck ist pausiert.", spNote: "Hoch meldet früher, aber auch öfter falsch.", spSound: "Kritische Nachricht mit Ton", spPause: "Bei Verdacht automatisch pausieren",
     spWatch: "Spaghetti-Erkennung aktiv", spWait: "Spaghetti-Erkennung beginnt nach 5 Minuten", spOff: "Spaghetti-Erkennung für diesen Druck aus",
     spFail: "Spaghetti-Erkennung: Das Kamerabild lässt sich gerade nicht prüfen.", spApp: "Spaghetti-Erkennung: Die App „Print Watch“ fehlt oder wurde noch nie gestartet.", spCam: "Spaghetti-Erkennung: Es ist keine Kamera gewählt.", autoOff: "Nach dem Druck ausschalten",
     goOn: "Einschalten und drucken", goWait: "Warten und drucken", savedFiles: "Der Drucker ist aus. Das ist die zuletzt geladene Liste.",
@@ -95,7 +95,7 @@ const T = {
     isOff: "The printer is off.", onWait: "Switch on and wait", starting: "Switching on, waiting for the printer …", thenPrint: "Starts after that:", noStart: "Do not start the print",
     stoppingPower: "Shutting down and switching off …", offWaiting: "Goes off once nozzle and bed are below {t} °C.", keepOn: "Keep on", spaghetti: "This looks like a failed print. Please check the camera picture.", spOk: "Everything is fine",
     spTitle: "Spaghetti detection", spSwitch: "Watch prints", spSens: "Sensitivity", spLow: "Low", spNormal: "Normal", spHigh: "High",
-    spLevel: "Current suspicion", spIdle: "Starts with the next print, after 5 minutes.", spPaused: "The print is paused.", spNote: "High reports earlier, but is also wrong more often.",
+    spLevel: "Current suspicion", spIdle: "Starts with the next print, after 5 minutes.", spPaused: "The print is paused.", spNote: "High reports earlier, but is also wrong more often.", spSound: "Critical message with sound", spPause: "Pause automatically on suspicion",
     spWatch: "Spaghetti detection active", spWait: "Spaghetti detection starts after 5 minutes", spOff: "Spaghetti detection is off for this print",
     spFail: "Spaghetti detection: the camera picture cannot be checked right now.", spApp: "Spaghetti detection: the app “Print Watch” is missing or was never started.", spCam: "Spaghetti detection: no camera is selected.", autoOff: "Switch off after a print",
     goOn: "Switch on and print", goWait: "Wait and print", savedFiles: "The printer is off. This is the list from last time.",
@@ -225,10 +225,14 @@ function resolveEntities(hass, prefix, config) {
     totalFilament: pick(`sensor.${p}_totals_filament_used`),
     longest: pick(`sensor.${p}_longest_print`),
     maint: own("sensor"),
+    ownLayer: Object.keys(hass.states).find((id) => id.startsWith("sensor.") && hass.states[id].attributes.layer_of === p) || null,
+    preview: Object.keys(hass.states).find((id) => id.startsWith("image.") && hass.states[id].attributes.preview_of === p) || null,
     plug,
     autoOff: ownSwitch("auto_off"),
     spaghetti,
     watch: ownSwitch("watch"),
+    watchSound: ownSwitch("watch_sound"),
+    watchPause: ownSwitch("watch_pause"),
     sensitivity: Object.keys(hass.states).find((id) => id.startsWith("select.") && hass.states[id].attributes.sensitivity_of === p) || null,
     power: plug || pick(config.power_entity),
     fwBtn: pick(`button.${p}_firmware_restart`),
@@ -237,6 +241,19 @@ function resolveEntities(hass, prefix, config) {
     spoolSelect,
     spool: spoolSensor(hass, spoolSelect),
   };
+}
+
+/* The address of a picture expires after some minutes, its content does not */
+function pictureData(img) {
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    canvas.getContext("2d").drawImage(img, 0, 0);
+    return canvas.toDataURL();
+  } catch {
+    return null;
+  }
 }
 
 /* Quick heating; override with the option "presets" */
@@ -476,13 +493,18 @@ class MoonrakerPrinterCard extends HTMLElement {
     const level = hassState(hass, e.sensitivity);
     const note = !on ? "" : a.phase === "watching" ? `${tr(hass, "spLevel")}: ${a.level} %`
       : tr(hass, { idle: "spIdle", paused: "spPaused", waiting: "spWait", ignored: "spOff", failing: "spFail", no_app: "spApp", no_camera: "spCam" }[a.phase] || "spIdle");
+    const row = (id, icon, label) => {
+      const set = hassState(hass, id) === "on";
+      return id ? `<button class="swrow" role="switch" aria-checked="${set}" data-toggle="${esc(id)}">
+        <ha-icon icon="${icon}"></ha-icon><span>${esc(tr(hass, label))}</span><i class="sw ${set ? "on" : ""}"></i></button>` : "";
+    };
     return `<div class="section"><div class="stitle">${esc(tr(hass, "spTitle"))}</div>
-      <button class="swrow" role="switch" aria-checked="${on}" data-toggle="${esc(e.watch)}">
-        <ha-icon icon="mdi:eye-outline"></ha-icon><span>${esc(tr(hass, "spSwitch"))}</span><i class="sw ${on ? "on" : ""}"></i></button>
+      ${row(e.watch, "mdi:eye-outline", "spSwitch")}
       ${note ? `<div class="spnote">${esc(note)}</div>` : ""}
       ${on && e.sensitivity ? `<div class="spsens"><span>${esc(tr(hass, "spSens"))}</span>${["low", "normal", "high"].map((x) =>
         `<button class="chip ${x === level ? "sel" : ""}" aria-pressed="${x === level}" data-sens="${x}">${esc(tr(hass, `sp${x[0].toUpperCase()}${x.slice(1)}`))}</button>`).join("")}</div>
-      <div class="spnote">${esc(tr(hass, "spNote"))}</div>` : ""}</div>`;
+      <div class="spnote">${esc(tr(hass, "spNote"))}</div>` : ""}
+      ${on ? `<div class="spmore">${row(e.watchSound, "mdi:volume-high", "spSound")}${row(e.watchPause, "mdi:pause-octagon-outline", "spPause")}</div>` : ""}</div>`;
   }
 
   _renderAutoOff(e) {
@@ -831,19 +853,22 @@ class MoonrakerPrinterCard extends HTMLElement {
   _thumbFor(e) {
     const hass = this._hass;
     const file = hass.states[e.filename]?.state;
-    const url = e.thumbnail ? hass.states[e.thumbnail]?.attributes?.entity_picture : null;
+    // The picture from the file comes a few seconds after the start, the one of Moonraker may never come
+    const own = e.preview && hassState(hass, e.preview) !== "unavailable" ? hass.states[e.preview] : null;
+    const url = (own || hass.states[e.thumbnail])?.attributes?.entity_picture;
     if (!file || !url) return null;
+    const key = `${file}|${own?.state || ""}`;
     const t = (this._thumb ||= {});
-    if (t.file !== file) {
-      Object.assign(t, { file, status: "loading", url: null });
+    if (t.key !== key) {
+      Object.assign(t, { key, status: "loading", url: null });
       const pre = new Image();
       pre.onload = () => {
-        if (t.file !== file) return;
-        Object.assign(t, { status: "ok", url });
+        if (t.key !== key) return;
+        Object.assign(t, { status: "ok", url: pictureData(pre) || url });
         this._update(true);
       };
       pre.onerror = () => {
-        if (t.file === file) t.status = "fail";
+        if (t.key === key) t.status = "fail";
       };
       pre.src = url;
     }
@@ -1036,14 +1061,16 @@ class MoonrakerPrinterCard extends HTMLElement {
 
   _job(e) {
     const val = (id) => num(this._hass.states[id]?.state);
+    // Moonraker counts layers only if it knows the slicer; otherwise the integration works them out
+    const own = val(e.totalLayer) > 0 ? null : this._hass.states[e.ownLayer];
     return {
       st: this._hass.states[e.state].state,
       pct: Math.min(100, Math.max(0, val(e.progress) ?? 0)),
       file: (this._hass.states[e.filename]?.state || "").replace(/\.gcode$/i, ""),
       thumb: this._thumbFor(e),
-      cur: val(e.layer),
-      tot: val(e.totalLayer),
-      z: val(e.z),
+      cur: own ? num(own.state) : val(e.layer),
+      tot: own ? num(own.attributes.total) : val(e.totalLayer),
+      z: val(e.filamentUsed) === 0 ? null : num(own?.attributes.height) ?? val(e.z), // before the first line this is only where the head is parked
     };
   }
 
@@ -1390,7 +1417,7 @@ ha-card { overflow: hidden; }
 .covdata .covspool { margin-left: auto; }
 .covbar { height: 5px; background: rgba(255,255,255,.25); }
 .covbar div { height: 100%; background: var(--primary-color); transition: width .5s; }
-.job.over .grid { margin-top: 0; }
+.job.over .grid { margin-top: 0; grid-template-columns: repeat(3, 1fr); }
 .camwrap.off .camoff:has(+ .cov:not([hidden])) { min-height: 200px; }
 .section { padding: 12px 16px; border-top: 1px solid var(--divider-color); }
 .stitle { font-size: .8em; text-transform: uppercase; letter-spacing: .05em; color: var(--secondary-text-color); margin-bottom: 8px; }
@@ -1433,10 +1460,13 @@ ha-card { overflow: hidden; }
 .pnote span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .pnote.alarm { color: var(--error-color, #f44336); font-weight: 600; }
 .watch { display: flex; align-items: center; gap: 8px; margin-top: -4px; padding: 0 16px 14px; font-size: 0.85em; color: var(--secondary-text-color); }
+.spmore { margin-top: 10px; }
+.spmore .swrow { padding: 7px 0; }
 .spnote { font-size: .85em; color: var(--secondary-text-color); margin: 6px 0 0 30px; }
 .spsens { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0 30px; }
 .spsens span { flex: 1; min-width: 100px; }
-.spsens .chip { padding: 7px 12px; }
+.spsens span { flex: 1 0 100%; }
+.spsens .chip { flex: 1; justify-content: center; padding: 7px 4px; }
 .watch ha-icon { --mdc-icon-size: 18px; flex: none; }
 .swrow { display: flex; align-items: center; gap: 10px; width: 100%; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; }
 .swrow span { flex: 1; }

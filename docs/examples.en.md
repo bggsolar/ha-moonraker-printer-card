@@ -225,3 +225,20 @@ actions:
     data:
       value: 60
 ```
+
+## Pause when the print looks failed
+
+The integration never pauses by itself. Once the [spaghetti detection](../README.en.md#spaghetti-detection) has been reliable
+with your camera for many prints, an automation can do that. A false alarm then interrupts the print.
+
+```yaml
+alias: Pause a failed print
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.my_printer_print_looks_failed
+    to: "on"
+actions:
+  - action: button.press
+    target:
+      entity_id: button.my_printer_pause_print
+```

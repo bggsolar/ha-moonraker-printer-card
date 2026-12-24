@@ -48,6 +48,7 @@ from .const import (
     CONF_EVENTS,
     CONF_NOTIFY,
     CONF_POWER_SWITCH,
+    CONF_WATCH,
     DAYS_PER_MONTH,
     DOMAIN,
     EVENT_DONE,
@@ -65,6 +66,7 @@ from .gcode import FIELDS, async_details
 from .places import places_of, u1_sensors, u1_spools
 from .power import Power, check_file
 from .texts import text
+from .watch import Watch
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -140,6 +142,7 @@ class Printer:
         self._followed: set[str] = set()
         self._details: dict[tuple[Any, ...], dict[str, Any]] = {}  # read from files on the printer
         self.power = Power(self) if entry.options.get(CONF_POWER_SWITCH) else None
+        self.watch = Watch(self) if entry.options.get(CONF_WATCH) else None
 
     # --- setup -----------------------------------------------------------
 
@@ -179,6 +182,8 @@ class Printer:
         ]
         if self.power:
             self._unsubs += self.power.start()
+        if self.watch:
+            self._unsubs += self.watch.start()
         if sensors := self._filament_sensors():
             self._unsubs.append(async_track_state_change_event(hass, sensors, self._on_filament))
 
@@ -460,6 +465,12 @@ class Printer:
         action = action.removeprefix(start)
         if action == "KEEP_ON" and self.power:
             self.power.keep_on()
+            return
+        if action == "IGNORE" and self.watch:
+            self.watch.ignore()
+            return
+        if action == "PAUSE" and self._state("current_print_state") == "printing":
+            self._run(self._press("pause_print"))
             return
         paused = self._state("current_print_state") == "paused"
         if action == "MATERIAL_OK":

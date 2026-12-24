@@ -6,7 +6,7 @@
  * MIT License
  */
 
-const CARD_VERSION = "0.9.2";
+const CARD_VERSION = "0.10.0";
 
 const T = {
   de: {
@@ -38,7 +38,9 @@ const T = {
     confirmFw: "Firmware neu starten?", confirmShutdown: "Drucker herunterfahren? Einschalten geht danach nur am Gerät.",
     powerOff: "Drucker ausschalten?", powerBusy: "Während des Drucks nicht ausschaltbar.", powerHot: "Die Düse ist noch heiß. Trotzdem ausschalten?",
     isOff: "Der Drucker ist aus.", onWait: "Einschalten und warten", starting: "Wird eingeschaltet, wartet auf den Drucker …", thenPrint: "Danach startet:", noStart: "Druck nicht starten",
-    stoppingPower: "Wird heruntergefahren und ausgeschaltet …", offWaiting: "Geht aus, sobald Düse und Bett unter {t} °C sind.", keepOn: "Anlassen", autoOff: "Nach dem Druck ausschalten",
+    stoppingPower: "Wird heruntergefahren und ausgeschaltet …", offWaiting: "Geht aus, sobald Düse und Bett unter {t} °C sind.", keepOn: "Anlassen", spaghetti: "Sieht nach Fehldruck aus. Bitte das Kamerabild ansehen.", spOk: "Alles in Ordnung",
+    spWatch: "Spaghetti-Erkennung aktiv", spWait: "Spaghetti-Erkennung beginnt nach 5 Minuten", spOff: "Spaghetti-Erkennung für diesen Druck aus",
+    spFail: "Spaghetti-Erkennung: Das Kamerabild lässt sich gerade nicht prüfen.", spApp: "Spaghetti-Erkennung: Die App „Print Watch“ fehlt oder wurde noch nie gestartet.", spCam: "Spaghetti-Erkennung: Es ist keine Kamera gewählt.", autoOff: "Nach dem Druck ausschalten",
     goOn: "Einschalten und drucken", goWait: "Warten und drucken", savedFiles: "Der Drucker ist aus. Das ist die zuletzt geladene Liste.",
     files: "Dateien", loading: "Wird geladen …", reload: "Aktualisieren", more: "Mehr anzeigen", noFiles: "Keine Dateien gefunden.",
     filesErr: "Dateien konnten nicht geladen werden. Ist der Drucker eingeschaltet?", print: "Drucken", close: "Schließen", save: "Speichern",
@@ -89,7 +91,9 @@ const T = {
     confirmFw: "Restart the firmware?", confirmShutdown: "Shut down the printer? It can only be switched on again at the device.",
     powerOff: "Switch the printer off?", powerBusy: "Cannot be switched off while printing.", powerHot: "The nozzle is still hot. Switch off anyway?",
     isOff: "The printer is off.", onWait: "Switch on and wait", starting: "Switching on, waiting for the printer …", thenPrint: "Starts after that:", noStart: "Do not start the print",
-    stoppingPower: "Shutting down and switching off …", offWaiting: "Goes off once nozzle and bed are below {t} °C.", keepOn: "Keep on", autoOff: "Switch off after a print",
+    stoppingPower: "Shutting down and switching off …", offWaiting: "Goes off once nozzle and bed are below {t} °C.", keepOn: "Keep on", spaghetti: "This looks like a failed print. Please check the camera picture.", spOk: "Everything is fine",
+    spWatch: "Spaghetti detection active", spWait: "Spaghetti detection starts after 5 minutes", spOff: "Spaghetti detection is off for this print",
+    spFail: "Spaghetti detection: the camera picture cannot be checked right now.", spApp: "Spaghetti detection: the app “Print Watch” is missing or was never started.", spCam: "Spaghetti detection: no camera is selected.", autoOff: "Switch off after a print",
     goOn: "Switch on and print", goWait: "Wait and print", savedFiles: "The printer is off. This is the list from last time.",
     files: "Files", loading: "Loading …", reload: "Refresh", more: "Show more", noFiles: "No files found.",
     filesErr: "Could not load the files. Is the printer switched on?", print: "Print", close: "Close", save: "Save",
@@ -164,6 +168,7 @@ function resolveEntities(hass, prefix, config) {
   const own = (domain) => Object.keys(hass.states).find((id) =>
     id.startsWith(`${domain}.`) && hass.states[id].attributes.printer_prefix === p) || null;
   const spoolSelect = own("select");
+  const spaghetti = own("binary_sensor");
   // Only there if a smart plug is selected in the options of the integration
   const ownSwitch = (kind) => Object.keys(hass.states).find((id) => id.startsWith("switch.")
     && hass.states[id].attributes.printer_prefix === p && hass.states[id].attributes.printer_switch === kind) || null;
@@ -202,7 +207,7 @@ function resolveEntities(hass, prefix, config) {
     thumbnail: pick(`camera.${p}_thumbnail`),
     camera: config.camera && has(config.camera) ? config.camera : cams[0] || null,
     lights: all.filter((id) => id.startsWith("switch.") && /light|led/i.test(id)).sort(),
-    runout: all.filter((id) => id.startsWith("binary_sensor.") && !id.endsWith("_update_available")),
+    runout: all.filter((id) => id.startsWith("binary_sensor.") && id !== spaghetti && !id.endsWith("_update_available")),
     heaters,
     partFan: pick(`number.${p}_fan_speed`),
     speedFactor: pick(`number.${p}_speed_factor`),
@@ -218,6 +223,7 @@ function resolveEntities(hass, prefix, config) {
     maint: own("sensor"),
     plug,
     autoOff: ownSwitch("auto_off"),
+    spaghetti,
     power: plug || pick(config.power_entity),
     fwBtn: pick(`button.${p}_firmware_restart`),
     shutdownBtn: pick(`button.${p}_host_shutdown`),
@@ -268,7 +274,7 @@ function fmtEta(hass, id) {
   return d.toDateString() === new Date().toDateString() ? time : `${tr(hass, "tomorrow")} ${time}`;
 }
 
-const CLICKS = ["press", "toggle", "step", "more", "lockmore", "lock", "done", "tab", "files", "print", "dlg", "preset", "power", "plug", "maintcfg", "scan"];
+const CLICKS = ["press", "toggle", "step", "more", "lockmore", "lock", "done", "tab", "files", "print", "dlg", "preset", "power", "plug", "maintcfg", "scan", "spok"];
 
 class MoonrakerPrinterCard extends HTMLElement {
   static getConfigElement() {
@@ -357,7 +363,7 @@ class MoonrakerPrinterCard extends HTMLElement {
     // Re-render only when a relevant state changed
     const ids = Object.values(e).flat().flatMap((x) => (x && typeof x === "object" ? Object.values(x) : [x])).filter(Boolean);
     const sig = ids.map((id) => `${hass.states[id]?.state}|${hass.states[id]?.attributes?.entity_picture || ""}`).join(";")
-      + JSON.stringify(hass.states[e.maint]?.attributes?.items || "") + JSON.stringify(hass.states[e.plug]?.attributes || "");
+      + JSON.stringify(hass.states[e.maint]?.attributes?.items || "") + JSON.stringify(hass.states[e.plug]?.attributes || "") + (hass.states[e.spaghetti]?.attributes?.phase || "");
     if (!force && sig === this._sig) return;
     this._sig = sig;
 
@@ -366,7 +372,7 @@ class MoonrakerPrinterCard extends HTMLElement {
     this._root.getElementById("tabs").innerHTML = this._renderTabs(tab);
     this._renderCamera(e);
     const parts = {
-      overview: () => this._renderRecover(e) + this._renderPower(e) + this._renderJob(e) + this._renderSpool(e) + this._renderAutoOff(e),
+      overview: () => this._renderRecover(e) + this._renderPower(e) + this._renderAlarm(e) + this._renderJob(e) + this._renderWatch(e) + this._renderSpool(e) + this._renderAutoOff(e),
       control: () => this._renderTemps(e) + this._renderControls(e),
       files: () => "",
       system: () => this._renderMaint(e) + this._renderStats(e) + this._renderSystem(e),
@@ -429,6 +435,27 @@ class MoonrakerPrinterCard extends HTMLElement {
       return box("mdi:power-sleep", esc(tr(hass, "offWaiting").replace("{t}", a.off_temperature)), btn("keep_on", "mdi:power", "keepOn", "plain"));
     }
     return error ? `<div class="section">${error}</div>` : "";
+  }
+
+  /* Spaghetti detection: the warning sits on top */
+  _renderAlarm(e) {
+    const hass = this._hass;
+    if (hassState(hass, e.spaghetti) !== "on") return "";
+    const pause = e.pauseBtn && hassState(hass, e.state) === "printing"
+      ? `<button class="act danger" data-press="${esc(e.pauseBtn)}"><ha-icon icon="mdi:pause"></ha-icon>${esc(tr(hass, "pause"))}</button>` : "";
+    return `<div class="section"><div class="pnote alarm" role="alert"><ha-icon icon="mdi:alert"></ha-icon><span>${esc(tr(hass, "spaghetti"))}</span></div>
+      <div class="actions">${pause}<button class="act plain" data-spok="1"><ha-icon icon="mdi:check"></ha-icon>${esc(tr(hass, "spOk"))}</button></div></div>`;
+  }
+
+  /* One quiet line during a print, so that it is clear whether anybody is watching */
+  _renderWatch(e) {
+    const hass = this._hass;
+    if (!this._busy() || hassState(hass, e.spaghetti) !== "off") return "";
+    const [icon, label] = {
+      watching: ["mdi:eye-check-outline", "spWatch"], waiting: ["mdi:timer-sand", "spWait"], ignored: ["mdi:eye-off-outline", "spOff"],
+      failing: ["mdi:eye-remove-outline", "spFail"], no_app: ["mdi:eye-remove-outline", "spApp"], no_camera: ["mdi:eye-remove-outline", "spCam"],
+    }[hass.states[e.spaghetti].attributes.phase] || [];
+    return label ? `<div class="watch"><ha-icon icon="${icon}"></ha-icon><span>${esc(tr(hass, label))}</span></div>` : "";
   }
 
   _renderAutoOff(e) {
@@ -1209,6 +1236,11 @@ class MoonrakerPrinterCard extends HTMLElement {
     if (d.maintcfg) return this._askMaint(d.maintcfg);
     if (d.power) return this._togglePower();
     if (d.plug) return this._plugCall(d.plug);
+    if (d.spok) {
+      hass.callService("moonraker_printer_card", "ignore_warning",
+        { config_entry_id: hass.states[this._e.spaghetti].attributes.config_entry_id });
+      return;
+    }
     if (d.step || d.lockmore || d.preset) {
       if (this._locked()) return;
       if (this._busy()) this._unlock(); // using a control extends the unlocked time
@@ -1301,6 +1333,9 @@ ha-card { overflow: hidden; }
 .act.ghost { background: none; border: 1px solid var(--error-color, #f44336); color: var(--error-color, #f44336); }
 .pnote { display: flex; align-items: center; gap: 10px; }
 .pnote span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pnote.alarm { color: var(--error-color, #f44336); font-weight: 600; }
+.watch { display: flex; align-items: center; gap: 8px; margin-top: -4px; padding: 0 16px 14px; font-size: 0.85em; color: var(--secondary-text-color); }
+.watch ha-icon { --mdc-icon-size: 18px; flex: none; }
 .swrow { display: flex; align-items: center; gap: 10px; width: 100%; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; }
 .swrow span { flex: 1; }
 .sw { width: 36px; height: 20px; border-radius: 10px; background: var(--divider-color); position: relative; transition: background .15s; }

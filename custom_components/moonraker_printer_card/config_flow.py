@@ -15,6 +15,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import selector
+from homeassistant.helpers.service_info.hassio import HassioServiceInfo
 
 from .const import (
     CONF_CAMERA,
@@ -27,16 +28,22 @@ from .const import (
     CONF_OFF_DELAY,
     CONF_OFF_TEMP,
     CONF_POWER_SWITCH,
+    CONF_SENSITIVITY,
     CONF_SHUTDOWN,
+    CONF_WATCH,
     DEFAULT_OFF_DELAY,
     DEFAULT_OFF_TEMP,
+    DEFAULT_SENSITIVITY,
     DOMAIN,
     EVENT_POWER,
+    EVENT_SPAGHETTI,
     EVENTS,
     MAINTENANCE,
+    SENSITIVITIES,
 )
 from .label import MARKLIFE, spoolman_url
 from .printer import printer_prefix
+from .watch import async_set_app
 
 
 def _default_camera(hass: HomeAssistant, device_id: str) -> str | None:
@@ -100,6 +107,11 @@ class PrinterConfigFlow(ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
+    async def async_step_hassio(self, discovery_info: HassioServiceInfo) -> ConfigFlowResult:
+        """The app for the spaghetti detection has started; there is nothing to ask."""
+        known = await async_set_app(self.hass, discovery_info.slug, discovery_info.config)
+        return self.async_abort(reason="app_connected" if known else "unknown_app")
+
     async def async_step_settings(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Camera and notifications."""
         if user_input is not None:
@@ -123,7 +135,7 @@ class PrinterOptionsFlow(OptionsFlow):
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Choose what to change."""
-        return self.async_show_menu(step_id="init", menu_options=["settings", "power", "labels", "maintenance"])
+        return self.async_show_menu(step_id="init", menu_options=["settings", "power", "watch", "labels", "maintenance"])
 
     async def async_step_settings(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Camera and notifications."""
@@ -141,10 +153,8 @@ class PrinterOptionsFlow(OptionsFlow):
         if user_input is not None:
             for key in (CONF_OFF_TEMP, CONF_OFF_DELAY, CONF_IDLE_OFF):
                 user_input[key] = int(user_input[key])
-            events = options.get(CONF_EVENTS)
-            if user_input.get(CONF_POWER_SWITCH) and not options.get(CONF_POWER_SWITCH) and events is not None:
-                # Chosen before these messages existed
-                user_input[CONF_EVENTS] = [*(e for e in events if e != EVENT_POWER), EVENT_POWER]
+            if user_input.get(CONF_POWER_SWITCH) and not options.get(CONF_POWER_SWITCH):
+                self._add_event(EVENT_POWER, user_input)
             return self._save(fields, user_input)
 
         def box(low: int, high: int, unit: str) -> selector.NumberSelector:
@@ -166,6 +176,32 @@ class PrinterOptionsFlow(OptionsFlow):
         })
         return self.async_show_form(
             step_id="power", data_schema=self.add_suggested_values_to_schema(schema, options))
+
+    async def async_step_watch(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Spaghetti detection with the camera of the printer."""
+        options = self.config_entry.options
+        errors = {}
+        if user_input is not None:
+            if not user_input[CONF_WATCH] or user_input.get(CONF_CAMERA):
+                if user_input[CONF_WATCH] and not options.get(CONF_WATCH):
+                    self._add_event(EVENT_SPAGHETTI, user_input)
+                return self._save((CONF_WATCH, CONF_CAMERA, CONF_SENSITIVITY), user_input)
+            errors[CONF_CAMERA] = "no_camera"
+        schema = vol.Schema({
+            vol.Required(CONF_WATCH, default=False): selector.BooleanSelector(),
+            vol.Optional(CONF_CAMERA): selector.EntitySelector(selector.EntitySelectorConfig(domain="camera")),
+            vol.Required(CONF_SENSITIVITY, default=DEFAULT_SENSITIVITY): selector.SelectSelector(
+                selector.SelectSelectorConfig(options=list(SENSITIVITIES), translation_key="sensitivity")),
+        })
+        return self.async_show_form(
+            step_id="watch", errors=errors,
+            data_schema=self.add_suggested_values_to_schema(schema, user_input or options),
+        )
+
+    def _add_event(self, event: str, user_input: dict[str, Any]) -> None:
+        """Switch on messages of a kind that did not exist yet when the others were chosen."""
+        if (events := self.config_entry.options.get(CONF_EVENTS)) is not None:
+            user_input[CONF_EVENTS] = [*(e for e in events if e != event), event]
 
     async def async_step_labels(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Label printer, or a script that prints."""

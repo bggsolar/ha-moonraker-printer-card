@@ -33,6 +33,7 @@ Thanks also to the projects this card builds on: the
 - Preheat buttons, cool down, temperatures of the last hour, G-code line
 - System values, firmware restart, shutdown
 - Smart plug (optional): switch on and wait, start a print while the printer is off, switch off after a print or when idle
+- Spaghetti detection (optional): checks the camera picture during a print locally, without a cloud, and reports failed prints with a picture and a pause button
 - Live camera or snapshots, **can be rotated (0/90/180/270°) and mirrored** without card-mod
 - Running print: thumbnail, progress bar, file, layer *x / y*
   (or Z height if the slicer gives no layer information), time left, finish time,
@@ -258,10 +259,39 @@ the smart plug itself bypasses the checks.
 
 There is an example in [docs/examples.en.md](docs/examples.en.md#switching-the-printer-on-in-the-morning).
 
+### Spaghetti detection
+
+During a print the integration checks the camera picture every 10 seconds. If the print looks failed, the card shows a warning
+and you get a notification with a picture and the buttons *Pause* and *Everything is fine*. **It never pauses by itself.**
+The pictures stay on your Home Assistant.
+
+<img src="docs/spaghetti.en.png" width="640" alt="Card with a suspected failure and card with active detection">
+
+The model runs in the app **Print Watch** from this repository. It needs Home Assistant OS on a 64-bit device, about 800 MB
+of disk space and about 400 MB of memory during a print, otherwise less than 50 MB.
+
+1. [Add this repository to the app store](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fbggsolar%2Fha-moonraker-printer-card).
+   By hand: *Settings → Apps → App store → ⋮ → Repositories*, enter `https://github.com/bggsolar/ha-moonraker-printer-card`.
+2. Install and start *Print Watch*. The app is built on your device, which takes a few minutes.
+   There is nothing to set, it connects to the integration by itself.
+3. Switch on *Configure → Spaghetti detection* of the printer and select the camera.
+
+During a print the overview of the card tells whether the detection is running. This is how it works:
+
+- The first 5 minutes of a print are not checked, purge line and heating up would disturb it.
+- It only reports when several pictures in a row are suspicious, after about 40 seconds at the earliest.
+- *Everything is fine* switches the detection off for the current print; it is back for the next one.
+- How many failures it finds depends on camera and light. It often misses parts that came loose without stray filament,
+  clogged nozzles and layer shifts. **It replaces neither supervision nor a smoke detector.** It does not check whether the bed is clear.
+
+For automations there is the sensor *Print looks failed* of the printer and the action
+`moonraker_printer_card.ignore_warning`. An example that does pause by itself is in
+[docs/examples.en.md](docs/examples.en.md#pause-when-the-print-looks-failed).
+
 ### Notifications
 
 Under *Configure → Camera and notifications* you choose phones and events: print finished, part can be removed (bed below 35 °C), pause (with
-buttons to resume and cancel), error, spool, maintenance, automatic switching off. Finished, pause and error come with a camera picture. The
+buttons to resume and cancel), error, print looks failed, spool, maintenance, automatic switching off. Finished, pause, error and failed print come with a camera picture. The
 finished message gives the filament used, what the slicer said and what is left on the spool; with a difference of
 more than 10 % it adds a hint.
 
@@ -282,4 +312,4 @@ pull request, and the workflow *Release* creates the GitHub release `vX.Y.Z`. HA
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Not affiliated with Klipper, Moonraker or any printer vendor.
+MIT, see [LICENSE](LICENSE). The detection model is not part of this repository; the app *Print Watch* downloads it from Obico (AGPL-3.0). Not affiliated with Klipper, Moonraker or any printer vendor.

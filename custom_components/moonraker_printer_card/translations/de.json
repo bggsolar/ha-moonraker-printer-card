@@ -26,7 +26,9 @@
     },
     "abort": {
       "already_configured": "Dieser Drucker ist schon eingerichtet.",
-      "no_moonraker": "Bitte zuerst die Moonraker-Integration einrichten."
+      "no_moonraker": "Bitte zuerst die Moonraker-Integration einrichten.",
+      "app_connected": "Die App „Print Watch“ ist verbunden. Die Spaghetti-Erkennung schaltest du beim Drucker unter „Konfigurieren“ ein.",
+      "unknown_app": "Diese App gehört nicht zur Moonraker Printer Card."
     }
   },
   "options": {
@@ -36,6 +38,7 @@
         "menu_options": {
           "settings": "Kamera und Push-Nachrichten",
           "power": "Smart Plug und Ausschalten",
+          "watch": "Spaghetti-Erkennung",
           "labels": "Etikettendruck",
           "maintenance": "Wartungsintervalle"
         }
@@ -99,10 +102,27 @@
           "idle_off": "Minuten ohne Druck und ohne Heizung, auch direkt nach dem Einschalten. 5 Minuten vorher kommt eine Nachricht mit dem Knopf „Anlassen“. 0 = aus.",
           "shutdown": "Fährt den Drucker herunter, wartet, bis er weg ist, und schaltet dann den Smart Plug aus. Reagiert er nicht, wird nach etwa einer Minute trotzdem ausgeschaltet."
         }
+      },
+      "watch": {
+        "title": "Spaghetti-Erkennung",
+        "description": "Prüft während des Drucks alle 10 Sekunden das Kamerabild und meldet, wenn der Druck misslungen aussieht. Dafür muss die App „Print Watch“ aus diesem Repository installiert und gestartet sein, sie verbindet sich von selbst. Alles bleibt auf deinem Home Assistant.",
+        "data": {
+          "watch": "Spaghetti-Erkennung einschalten",
+          "camera": "Kamera, die geprüft wird",
+          "sensitivity": "Empfindlichkeit"
+        },
+        "data_description": {
+          "watch": "Die Nachricht mit Bild und dem Knopf „Pausieren“ geht an die Handys, die unter „Kamera und Push-Nachrichten“ gewählt sind. Von selbst wird nie pausiert.",
+          "camera": "Dieselbe Kamera wie für das Bild in den Nachrichten. Sie sollte Druckbett und Düse von schräg vorn zeigen und auch bei Dunkelheit genug Licht haben.",
+          "sensitivity": "Hoch meldet früher, aber auch öfter falsch. In den ersten 5 Minuten eines Drucks wird noch nicht geprüft."
+        }
       }
     },
     "abort": {
       "not_loaded": "Der Drucker ist gerade nicht geladen."
+    },
+    "error": {
+      "no_camera": "Bitte eine Kamera wählen."
     }
   },
   "selector": {
@@ -112,9 +132,17 @@
         "removable": "Bett abgekühlt, Teil entnehmbar",
         "paused": "Druck pausiert",
         "error": "Druckfehler",
+        "spaghetti": "Verdacht auf Fehldruck",
         "spool": "Spule und Filament",
         "maintenance": "Wartung fällig",
         "power": "Automatisches Ausschalten"
+      }
+    },
+    "sensitivity": {
+      "options": {
+        "low": "Niedrig",
+        "normal": "Normal",
+        "high": "Hoch"
       }
     }
   },
@@ -146,6 +174,29 @@
       },
       "auto_off": {
         "name": "Nach dem Druck ausschalten"
+      }
+    },
+    "binary_sensor": {
+      "spaghetti": {
+        "name": "Verdacht auf Fehldruck",
+        "state_attributes": {
+          "phase": {
+            "name": "Status",
+            "state": {
+              "no_app": "App fehlt",
+              "no_camera": "Keine Kamera",
+              "idle": "Kein Druck",
+              "ignored": "Für diesen Druck aus",
+              "paused": "Druck pausiert",
+              "failing": "Prüfung nicht möglich",
+              "waiting": "Beginnt nach 5 Minuten",
+              "watching": "Aktiv"
+            }
+          },
+          "level": {
+            "name": "Verdacht in Prozent"
+          }
+        }
       }
     }
   },
@@ -209,6 +260,9 @@
     },
     "power_timeout": {
       "message": "{name} ist nach {minutes} Minuten noch nicht bereit."
+    },
+    "no_watch": {
+      "message": "Für diesen Drucker ist die Spaghetti-Erkennung nicht eingeschaltet."
     }
   },
   "issues": {
@@ -323,6 +377,16 @@
     "keep_on": {
       "name": "Anlassen",
       "description": "Schaltet den Drucker diesmal nicht automatisch aus.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Eintrag",
+          "description": "Eingerichteter Drucker"
+        }
+      }
+    },
+    "ignore_warning": {
+      "name": "Fehldruck-Verdacht ignorieren",
+      "description": "Meldet für den laufenden Druck keinen Verdacht mehr.",
       "fields": {
         "config_entry_id": {
           "name": "Eintrag",

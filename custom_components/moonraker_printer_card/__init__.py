@@ -19,6 +19,7 @@ from .const import (
     MAINTENANCE,
     PLATFORMS,
     SERVICE_CANCEL_START,
+    SERVICE_IGNORE_WARNING,
     SERVICE_KEEP_ON,
     SERVICE_MAINTENANCE_DONE,
     SERVICE_POWER_OFF,
@@ -28,6 +29,7 @@ from .const import (
 )
 from .power import Power
 from .printer import STORAGE_VERSION, Printer, storage_key
+from .watch import async_load_app
 
 type PrinterEntry = ConfigEntry[Printer]
 
@@ -78,6 +80,7 @@ async def _files(hass: HomeAssistant, connection: websocket_api.ActiveConnection
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Serve the card and register the actions."""
     await resource.async_install(hass)
+    await async_load_app(hass)
     websocket_api.async_register_command(hass, _file_details)
     websocket_api.async_register_command(hass, _files)
 
@@ -121,6 +124,11 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async def keep_on(call: ServiceCall) -> None:
         power(call).keep_on()
 
+    async def ignore_warning(call: ServiceCall) -> None:
+        if (watch := printer(call).watch) is None:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_watch")
+        watch.ignore()
+
     wait = {vol.Optional("wait", default=False): cv.boolean}
     for name, action, fields in (
         (SERVICE_POWER_ON, power_on, wait),
@@ -128,6 +136,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         (SERVICE_START_PRINT, start_print, {vol.Required("filename"): cv.string, **wait}),
         (SERVICE_CANCEL_START, cancel_start, {}),
         (SERVICE_KEEP_ON, keep_on, {}),
+        (SERVICE_IGNORE_WARNING, ignore_warning, {}),
     ):
         hass.services.async_register(DOMAIN, name, action, vol.Schema({**_ENTRY, **fields}))
     return True

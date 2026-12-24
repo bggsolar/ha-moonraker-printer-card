@@ -1,5 +1,6 @@
 {
   "entity": {
+    "binary_sensor": { "spaghetti": { "default": "mdi:noodles" } },
     "select": {
       "spool": { "default": "mdi:printer-3d-nozzle" },
       "label_layout": { "default": "mdi:label-outline" }
@@ -18,6 +19,7 @@
     "power_off": { "service": "mdi:power-off" },
     "start_print": { "service": "mdi:play" },
     "cancel_start": { "service": "mdi:cancel" },
-    "keep_on": { "service": "mdi:power" }
+    "keep_on": { "service": "mdi:power" },
+    "ignore_warning": { "service": "mdi:check" }
   }
 }

@@ -26,7 +26,9 @@
     },
     "abort": {
       "already_configured": "This printer is already configured.",
-      "no_moonraker": "Please set up the Moonraker integration first."
+      "no_moonraker": "Please set up the Moonraker integration first.",
+      "app_connected": "The app “Print Watch” is connected. Switch on the spaghetti detection under “Configure” of the printer.",
+      "unknown_app": "This app does not belong to the Moonraker Printer Card."
     }
   },
   "options": {
@@ -36,6 +38,7 @@
         "menu_options": {
           "settings": "Camera and notifications",
           "power": "Smart plug and switching off",
+          "watch": "Spaghetti detection",
           "labels": "Label printing",
           "maintenance": "Maintenance intervals"
         }
@@ -99,10 +102,27 @@
           "idle_off": "Minutes without printing or heating, also right after switching on. 5 minutes before, a message with the button “Keep on” is sent. 0 = off.",
           "shutdown": "Shuts the printer down, waits until it is gone and then switches the smart plug off. If it does not react, the plug goes off after about a minute anyway."
         }
+      },
+      "watch": {
+        "title": "Spaghetti detection",
+        "description": "Checks the camera picture every 10 seconds during a print and tells you when the print looks failed. This needs the app “Print Watch” from this repository to be installed and started; it connects by itself. Everything stays on your Home Assistant.",
+        "data": {
+          "watch": "Switch on spaghetti detection",
+          "camera": "Camera to check",
+          "sensitivity": "Sensitivity"
+        },
+        "data_description": {
+          "watch": "The message with a picture and a “Pause” button goes to the phones selected under “Camera and notifications”. Nothing is ever paused by itself.",
+          "camera": "The same camera as for the picture in the messages. It should show bed and nozzle at an angle from the front and have enough light in the dark.",
+          "sensitivity": "High reports earlier, but is also wrong more often. The first 5 minutes of a print are not checked yet."
+        }
       }
     },
     "abort": {
       "not_loaded": "The printer is not loaded right now."
+    },
+    "error": {
+      "no_camera": "Please select a camera."
     }
   },
   "selector": {
@@ -112,9 +132,17 @@
         "removable": "Bed cooled down, part can be removed",
         "paused": "Print paused",
         "error": "Print error",
+        "spaghetti": "Print looks failed",
         "spool": "Spool and filament",
         "maintenance": "Maintenance due",
         "power": "Automatic switching off"
+      }
+    },
+    "sensitivity": {
+      "options": {
+        "low": "Low",
+        "normal": "Normal",
+        "high": "High"
       }
     }
   },
@@ -146,6 +174,29 @@
       },
       "auto_off": {
         "name": "Switch off after a print"
+      }
+    },
+    "binary_sensor": {
+      "spaghetti": {
+        "name": "Print looks failed",
+        "state_attributes": {
+          "phase": {
+            "name": "Status",
+            "state": {
+              "no_app": "App missing",
+              "no_camera": "No camera",
+              "idle": "No print",
+              "ignored": "Off for this print",
+              "paused": "Print paused",
+              "failing": "Cannot check",
+              "waiting": "Starts after 5 minutes",
+              "watching": "Active"
+            }
+          },
+          "level": {
+            "name": "Suspicion in percent"
+          }
+        }
       }
     }
   },
@@ -209,6 +260,9 @@
     },
     "power_timeout": {
       "message": "{name} is not ready after {minutes} minutes."
+    },
+    "no_watch": {
+      "message": "The spaghetti detection is not switched on for this printer."
     }
   },
   "issues": {
@@ -323,6 +377,16 @@
     "keep_on": {
       "name": "Keep on",
       "description": "Does not switch the printer off automatically this time.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Entry",
+          "description": "Configured printer"
+        }
+      }
+    },
+    "ignore_warning": {
+      "name": "Ignore suspected failure",
+      "description": "No more warnings for the current print.",
       "fields": {
         "config_entry_id": {
           "name": "Entry",

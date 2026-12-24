@@ -40,7 +40,7 @@ jobs:
       - name: Syntax check
         run: |
           node --check "$CARD"
-          python3 -m compileall -q custom_components
+          python3 -m compileall -q custom_components print_watch
       - name: Card and integration have the same version
         run: |
           card=$(grep -oP 'const CARD_VERSION = "\K[^"]+' "$CARD")
@@ -51,3 +51,36 @@ jobs:
           if grep -nE "import\(|fetch\(|XMLHttpRequest|<script" "$CARD"; then
             echo "External loading found" >&2; exit 1
           fi
+
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build Print Watch
+        run: docker build -t print_watch print_watch
+      - name: Check a picture without any network
+        run: |
+          docker run -d --name app --network none -v data:/data print_watch
+          sleep 5
+          docker exec -i app python3 - <<'EOF'
+          import io, json, urllib.error, urllib.request
+          from PIL import Image
+
+          picture = io.BytesIO()
+          Image.new("RGB", (640, 480), "grey").save(picture, "JPEG")
+
+          def check(token):
+              request = urllib.request.Request(
+                  "http://127.0.0.1:8099/check", picture.getvalue(), {"Authorization": f"Bearer {token}"})
+              return json.load(urllib.request.urlopen(request, timeout=60))
+
+          assert check(open("/data/token").read())["found"] == []
+          try:
+              check("wrong")
+          except urllib.error.HTTPError as err:
+              assert err.code == 401
+          else:
+              raise SystemExit("A wrong token was accepted")
+          EOF

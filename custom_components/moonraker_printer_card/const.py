@@ -22,6 +22,9 @@ CONF_SHUTDOWN = "shutdown"
 CONF_WATCH = "watch"
 CONF_SENSITIVITY = "sensitivity"
 
+# Changing these does not set up the printer again
+LIVE_OPTIONS = (CONF_WATCH, CONF_SENSITIVITY, CONF_EVENTS)
+
 DEFAULT_OFF_TEMP = 50  # nozzle and bed, in degrees
 DEFAULT_OFF_DELAY = 5  # minutes
 DEFAULT_SENSITIVITY = "normal"

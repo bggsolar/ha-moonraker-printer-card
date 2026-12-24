@@ -24,7 +24,17 @@ from homeassistant.helpers.event import async_track_state_change_event, async_tr
 from homeassistant.helpers.storage import Store
 from homeassistant.util.hass_dict import HassKey
 
-from .const import ACTIVE, CONF_CAMERA, CONF_SENSITIVITY, DEFAULT_SENSITIVITY, DOMAIN, EVENT_SPAGHETTI, SENSITIVITIES
+from .const import (
+    ACTIVE,
+    CONF_CAMERA,
+    CONF_EVENTS,
+    CONF_SENSITIVITY,
+    CONF_WATCH,
+    DEFAULT_SENSITIVITY,
+    DOMAIN,
+    EVENT_SPAGHETTI,
+    SENSITIVITIES,
+)
 from .texts import text
 
 if TYPE_CHECKING:
@@ -67,15 +77,18 @@ async def async_set_app(hass: HomeAssistant, slug: str, config: dict[str, Any]) 
     return True
 
 
+def with_event(events: list[str], event: str) -> list[str]:
+    """Switch on messages of a kind that did not exist yet when the others were chosen."""
+    return [*(e for e in events if e != event), event]
+
+
 class Watch:
-    """Exists only if the detection is switched on in the options."""
+    """The options are read where they are used, so changing them does not disturb a print."""
 
     def __init__(self, printer: Printer) -> None:
         """Prepare; nothing runs before start()."""
         self.printer = printer
         self.hass = printer.hass
-        self.camera: str = printer.entry.options.get(CONF_CAMERA, "")
-        self.limit = SENSITIVITIES[printer.entry.options.get(CONF_SENSITIVITY, DEFAULT_SENSITIVITY)]
         self.alarm = False
         self.ignored = False  # for this print
         self._average = 0.0
@@ -94,11 +107,61 @@ class Watch:
             async_track_time_interval(self.hass, self._on_time, INTERVAL),
         ]
 
+    # --- settings ------------------------------------------------------------
+
+    @property
+    def enabled(self) -> bool:
+        """Switched on by the user."""
+        return self.printer.entry.options.get(CONF_WATCH, False)
+
+    @property
+    def camera(self) -> str:
+        """Camera to check."""
+        return self.printer.entry.options.get(CONF_CAMERA, "")
+
+    @property
+    def sensitivity(self) -> str:
+        """Chosen level."""
+        return self.printer.entry.options.get(CONF_SENSITIVITY, DEFAULT_SENSITIVITY)
+
+    @property
+    def limit(self) -> float:
+        """Average from which a print counts as failed."""
+        return SENSITIVITIES[self.sensitivity]
+
+    @callback
+    def set_enabled(self, value: bool) -> None:
+        """Switch on or off, also during a print."""
+        options = {**self.printer.entry.options, CONF_WATCH: value}
+        if value and not self.camera:
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="watch_no_camera")
+        if value and not self.enabled and CONF_EVENTS in options:
+            options[CONF_EVENTS] = with_event(options[CONF_EVENTS], EVENT_SPAGHETTI)
+        self.hass.config_entries.async_update_entry(self.printer.entry, options=options)
+
+    @callback
+    def set_sensitivity(self, value: str) -> None:
+        """Change the level, also during a print."""
+        options = {**self.printer.entry.options, CONF_SENSITIVITY: value}
+        self.hass.config_entries.async_update_entry(self.printer.entry, options=options)
+
+    @callback
+    def settings_changed(self) -> None:
+        """Start again with the new settings."""
+        self._reset()
+        self._failures, self._next = 0, 0.0
+        if not self.enabled:
+            self.ignored = False
+        self._shown = None
+        self._show()
+
     # --- state -------------------------------------------------------------
 
     @property
     def phase(self) -> str:
         """What the detection does right now."""
+        if not self.enabled:
+            return "off"
         if not self.hass.data.get(APP):
             return "no_app"
         if not self.camera:
@@ -152,7 +215,7 @@ class Watch:
     @callback
     def ignore(self) -> None:
         """Everything is fine, no more messages for this print."""
-        if self.printer.busy:
+        if self.printer.busy and self.enabled:
             self.ignored = True
         self._reset()
         self._show()

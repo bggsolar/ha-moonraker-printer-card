@@ -6,7 +6,7 @@
  * MIT License
  */
 
-const CARD_VERSION = "0.10.0";
+const CARD_VERSION = "0.11.0";
 
 const T = {
   de: {
@@ -20,12 +20,12 @@ const T = {
     estop: "NOT-AUS", confirmEstop: "Not-Aus auslösen? Danach ist ein Firmware-Neustart nötig.",
     jobs: "Drucke", printTime: "Druckzeit", longest: "Längster Druck", stats: "Statistik",
     noDevice: "Bitte im Editor einen Moonraker-Drucker auswählen.",
-    notFound: "Keine Moonraker-Entitäten gefunden für",
+    notFound: "Keine Moonraker-Entitäten gefunden für", haStarting: "Home Assistant startet noch. Der Drucker erscheint gleich.",
     temps: "Temperaturen", controls: "Steuerung", camOff: "Kamera nicht erreichbar",
     edDevice: "Drucker (Moonraker-Gerät)", edPrefix: "oder Entitäts-Präfix (z. B. mein_drucker)",
     edName: "Name", edCamera: "Kamera", edRotate: "Kamera drehen", edFlip: "Kamera spiegeln",
     edShowCam: "Kamera anzeigen", edShowStats: "Statistik anzeigen", edShowControls: "Steuerung anzeigen",
-    edShowTemps: "Temperaturen anzeigen", edLive: "Live-Video statt Standbild", edRefresh: "Standbild-Intervall",
+    edShowTemps: "Temperaturen anzeigen", edLive: "Live-Video statt Standbild", edOverlay: "Druckdaten im Kamerabild", edRefresh: "Standbild-Intervall",
     spool: "Spule", noSpool: "Keine Spule gewählt", remaining: "Rest",
     locked: "Gesperrt", unlocked: "Entsperrt", unlockHint: "Während des Drucks gesperrt. Zum Entsperren antippen.",
     homeLocked: "Referenzfahrt ist während des Drucks gesperrt.",
@@ -39,6 +39,8 @@ const T = {
     powerOff: "Drucker ausschalten?", powerBusy: "Während des Drucks nicht ausschaltbar.", powerHot: "Die Düse ist noch heiß. Trotzdem ausschalten?",
     isOff: "Der Drucker ist aus.", onWait: "Einschalten und warten", starting: "Wird eingeschaltet, wartet auf den Drucker …", thenPrint: "Danach startet:", noStart: "Druck nicht starten",
     stoppingPower: "Wird heruntergefahren und ausgeschaltet …", offWaiting: "Geht aus, sobald Düse und Bett unter {t} °C sind.", keepOn: "Anlassen", spaghetti: "Sieht nach Fehldruck aus. Bitte das Kamerabild ansehen.", spOk: "Alles in Ordnung",
+    spTitle: "Spaghetti-Erkennung", spSwitch: "Drucke überwachen", spSens: "Empfindlichkeit", spLow: "Niedrig", spNormal: "Normal", spHigh: "Hoch",
+    spLevel: "Aktueller Verdacht", spIdle: "Beginnt mit dem nächsten Druck, nach 5 Minuten.", spPaused: "Der Druck ist pausiert.", spNote: "Hoch meldet früher, aber auch öfter falsch.",
     spWatch: "Spaghetti-Erkennung aktiv", spWait: "Spaghetti-Erkennung beginnt nach 5 Minuten", spOff: "Spaghetti-Erkennung für diesen Druck aus",
     spFail: "Spaghetti-Erkennung: Das Kamerabild lässt sich gerade nicht prüfen.", spApp: "Spaghetti-Erkennung: Die App „Print Watch“ fehlt oder wurde noch nie gestartet.", spCam: "Spaghetti-Erkennung: Es ist keine Kamera gewählt.", autoOff: "Nach dem Druck ausschalten",
     goOn: "Einschalten und drucken", goWait: "Warten und drucken", savedFiles: "Der Drucker ist aus. Das ist die zuletzt geladene Liste.",
@@ -73,12 +75,12 @@ const T = {
     estop: "E-STOP", confirmEstop: "Trigger emergency stop? A firmware restart is needed afterwards.",
     jobs: "Prints", printTime: "Print time", longest: "Longest print", stats: "Statistics",
     noDevice: "Please pick a Moonraker printer in the editor.",
-    notFound: "No Moonraker entities found for",
+    notFound: "No Moonraker entities found for", haStarting: "Home Assistant is still starting. The printer will appear shortly.",
     temps: "Temperatures", controls: "Controls", camOff: "Camera not reachable",
     edDevice: "Printer (Moonraker device)", edPrefix: "or entity prefix (e.g. my_printer)",
     edName: "Name", edCamera: "Camera", edRotate: "Rotate camera", edFlip: "Mirror camera",
     edShowCam: "Show camera", edShowStats: "Show statistics", edShowControls: "Show controls",
-    edShowTemps: "Show temperatures", edLive: "Live video instead of snapshots", edRefresh: "Snapshot interval",
+    edShowTemps: "Show temperatures", edLive: "Live video instead of snapshots", edOverlay: "Print data on the camera picture", edRefresh: "Snapshot interval",
     spool: "Spool", noSpool: "No spool selected", remaining: "Left",
     locked: "Locked", unlocked: "Unlocked", unlockHint: "Locked while printing. Tap to unlock.",
     homeLocked: "Homing is locked while printing.",
@@ -92,6 +94,8 @@ const T = {
     powerOff: "Switch the printer off?", powerBusy: "Cannot be switched off while printing.", powerHot: "The nozzle is still hot. Switch off anyway?",
     isOff: "The printer is off.", onWait: "Switch on and wait", starting: "Switching on, waiting for the printer …", thenPrint: "Starts after that:", noStart: "Do not start the print",
     stoppingPower: "Shutting down and switching off …", offWaiting: "Goes off once nozzle and bed are below {t} °C.", keepOn: "Keep on", spaghetti: "This looks like a failed print. Please check the camera picture.", spOk: "Everything is fine",
+    spTitle: "Spaghetti detection", spSwitch: "Watch prints", spSens: "Sensitivity", spLow: "Low", spNormal: "Normal", spHigh: "High",
+    spLevel: "Current suspicion", spIdle: "Starts with the next print, after 5 minutes.", spPaused: "The print is paused.", spNote: "High reports earlier, but is also wrong more often.",
     spWatch: "Spaghetti detection active", spWait: "Spaghetti detection starts after 5 minutes", spOff: "Spaghetti detection is off for this print",
     spFail: "Spaghetti detection: the camera picture cannot be checked right now.", spApp: "Spaghetti detection: the app “Print Watch” is missing or was never started.", spCam: "Spaghetti detection: no camera is selected.", autoOff: "Switch off after a print",
     goOn: "Switch on and print", goWait: "Wait and print", savedFiles: "The printer is off. This is the list from last time.",
@@ -224,6 +228,8 @@ function resolveEntities(hass, prefix, config) {
     plug,
     autoOff: ownSwitch("auto_off"),
     spaghetti,
+    watch: ownSwitch("watch"),
+    sensitivity: Object.keys(hass.states).find((id) => id.startsWith("select.") && hass.states[id].attributes.sensitivity_of === p) || null,
     power: plug || pick(config.power_entity),
     fwBtn: pick(`button.${p}_firmware_restart`),
     shutdownBtn: pick(`button.${p}_host_shutdown`),
@@ -274,7 +280,7 @@ function fmtEta(hass, id) {
   return d.toDateString() === new Date().toDateString() ? time : `${tr(hass, "tomorrow")} ${time}`;
 }
 
-const CLICKS = ["press", "toggle", "step", "more", "lockmore", "lock", "done", "tab", "files", "print", "dlg", "preset", "power", "plug", "maintcfg", "scan", "spok"];
+const CLICKS = ["press", "toggle", "step", "more", "lockmore", "lock", "done", "tab", "files", "print", "dlg", "preset", "power", "plug", "maintcfg", "scan", "spok", "sens"];
 
 class MoonrakerPrinterCard extends HTMLElement {
   static getConfigElement() {
@@ -293,6 +299,7 @@ class MoonrakerPrinterCard extends HTMLElement {
       camera_rotation: 0,
       camera_mirror: false,
       camera_live: true,
+      camera_overlay: true,
       show_camera: true,
       show_temperatures: true,
       show_controls: true,
@@ -355,7 +362,9 @@ class MoonrakerPrinterCard extends HTMLElement {
     const e = resolveEntities(hass, prefix, this._config);
     this._e = e;
     if (!e.state) {
-      head.innerHTML = `<div class="warn">${esc(tr(hass, "notFound"))} „${esc(prefix)}“</div>`;
+      // Entities of a printer that is off only appear at the very end of the start
+      const starting = hass.config?.state && hass.config.state !== "RUNNING";
+      head.innerHTML = `<div class="warn">${starting ? esc(tr(hass, "haStarting")) : `${esc(tr(hass, "notFound"))} „${esc(prefix)}“`}</div>`;
       body.innerHTML = "";
       return;
     }
@@ -363,7 +372,7 @@ class MoonrakerPrinterCard extends HTMLElement {
     // Re-render only when a relevant state changed
     const ids = Object.values(e).flat().flatMap((x) => (x && typeof x === "object" ? Object.values(x) : [x])).filter(Boolean);
     const sig = ids.map((id) => `${hass.states[id]?.state}|${hass.states[id]?.attributes?.entity_picture || ""}`).join(";")
-      + JSON.stringify(hass.states[e.maint]?.attributes?.items || "") + JSON.stringify(hass.states[e.plug]?.attributes || "") + (hass.states[e.spaghetti]?.attributes?.phase || "");
+      + JSON.stringify(hass.states[e.maint]?.attributes?.items || "") + JSON.stringify(hass.states[e.plug]?.attributes || "") + ["phase", "level"].map((k) => hass.states[e.spaghetti]?.attributes?.[k]).join();
     if (!force && sig === this._sig) return;
     this._sig = sig;
 
@@ -375,11 +384,11 @@ class MoonrakerPrinterCard extends HTMLElement {
       overview: () => this._renderRecover(e) + this._renderPower(e) + this._renderAlarm(e) + this._renderJob(e) + this._renderWatch(e) + this._renderSpool(e) + this._renderAutoOff(e),
       control: () => this._renderTemps(e) + this._renderControls(e),
       files: () => "",
-      system: () => this._renderMaint(e) + this._renderStats(e) + this._renderSystem(e),
+      system: () => this._renderMaint(e) + this._renderWatchSettings(e) + this._renderStats(e) + this._renderSystem(e),
     };
     body.innerHTML = tab
       ? parts[tab]()
-      : parts.overview() + parts.control() + this._renderMaint(e) + this._renderStats(e);
+      : parts.overview() + parts.control() + this._renderMaint(e) + this._renderWatchSettings(e) + this._renderStats(e);
     this._renderExtra();
   }
 
@@ -456,6 +465,24 @@ class MoonrakerPrinterCard extends HTMLElement {
       failing: ["mdi:eye-remove-outline", "spFail"], no_app: ["mdi:eye-remove-outline", "spApp"], no_camera: ["mdi:eye-remove-outline", "spCam"],
     }[hass.states[e.spaghetti].attributes.phase] || [];
     return label ? `<div class="watch"><ha-icon icon="${icon}"></ha-icon><span>${esc(tr(hass, label))}</span></div>` : "";
+  }
+
+  /* Switch and sensitivity of the spaghetti detection */
+  _renderWatchSettings(e) {
+    const hass = this._hass;
+    if (!e.watch) return "";
+    const on = hassState(hass, e.watch) === "on";
+    const a = hass.states[e.spaghetti]?.attributes || {};
+    const level = hassState(hass, e.sensitivity);
+    const note = !on ? "" : a.phase === "watching" ? `${tr(hass, "spLevel")}: ${a.level} %`
+      : tr(hass, { idle: "spIdle", paused: "spPaused", waiting: "spWait", ignored: "spOff", failing: "spFail", no_app: "spApp", no_camera: "spCam" }[a.phase] || "spIdle");
+    return `<div class="section"><div class="stitle">${esc(tr(hass, "spTitle"))}</div>
+      <button class="swrow" role="switch" aria-checked="${on}" data-toggle="${esc(e.watch)}">
+        <ha-icon icon="mdi:eye-outline"></ha-icon><span>${esc(tr(hass, "spSwitch"))}</span><i class="sw ${on ? "on" : ""}"></i></button>
+      ${note ? `<div class="spnote">${esc(note)}</div>` : ""}
+      ${on && e.sensitivity ? `<div class="spsens"><span>${esc(tr(hass, "spSens"))}</span>${["low", "normal", "high"].map((x) =>
+        `<button class="chip ${x === level ? "sel" : ""}" aria-pressed="${x === level}" data-sens="${x}">${esc(tr(hass, `sp${x[0].toUpperCase()}${x.slice(1)}`))}</button>`).join("")}</div>
+      <div class="spnote">${esc(tr(hass, "spNote"))}</div>` : ""}</div>`;
   }
 
   _renderAutoOff(e) {
@@ -853,10 +880,49 @@ class MoonrakerPrinterCard extends HTMLElement {
     </div>`;
   }
 
+  _showsCamera(e) {
+    return !!(this._config.show_camera && e.camera && ["overview", null].includes(this._activeTab()));
+  }
+
+  /* During a job the main print data lies on the camera picture, the job section then leaves it out */
+  _overlaid(e) {
+    return this._config.camera_overlay && this._showsCamera(e) && this._busy();
+  }
+
+  _renderOverlay(e) {
+    if (!this._overlaid(e)) return "";
+    const hass = this._hass;
+    const { st, pct, file, thumb, cur, tot, z } = this._job(e);
+    const item = (icon, label, text) => `<span title="${esc(label)}"><ha-icon icon="${icon}"></ha-icon>${esc(text)}</span>`;
+    const spool = hass.states[e.spoolSelect]?.state.startsWith("#") ? hass.states[e.spool]?.attributes : null;
+    const hex = /^#?([0-9a-f]{6})/i.exec(spool?.filament_color_hex || "")?.[1];
+    const name = spool ? [spool.id ? `#${spool.id}` : "", spool.filament_material].filter(Boolean).join(" · ") : "";
+    return `<div class="covtop">
+        <div class="covhead"><div class="covstate s-${esc(st)}"><i></i>${esc(tr(hass, st))}</div><div class="covfile">${esc(file)}</div></div>
+        ${thumb ? `<img class="covthumb" src="${esc(thumb)}" alt="">` : ""}
+      </div>
+      <div class="covdata"><b>${fmt(hass, pct)}<small> %</small></b>
+        ${tot && tot > 0 && cur !== null ? item("mdi:layers-triple-outline", tr(hass, "layer"), `${cur} / ${tot}`)
+          : z !== null && z >= 0 ? item("mdi:arrow-expand-vertical", tr(hass, "height"), `${fmt(hass, z, 2)} mm`) : ""}
+        ${item("mdi:timer-sand", tr(hass, "left"), fmtDuration(hoursOf(hass, e.timeLeft)))}
+        ${item("mdi:flag-checkered", tr(hass, "eta"), fmtEta(hass, e.eta))}
+        ${name ? `<span class="covspool" title="${esc(tr(hass, "spool"))}">${hex ? `<i style="background:#${hex}"></i>` : ""}${esc(name)}</span>` : ""}
+      </div>
+      <div class="covbar"><div style="width:${pct}%"></div></div>`;
+  }
+
   _renderCamera(e) {
+    this._drawCamera(e);
+    const over = this._root.querySelector("#cam .cov");
+    if (!over) return;
+    over.innerHTML = this._renderOverlay(e);
+    over.hidden = !over.innerHTML;
+  }
+
+  _drawCamera(e) {
     const holder = this._root.getElementById("cam");
     const c = this._config;
-    if (!c.show_camera || !e.camera || !["overview", null].includes(this._activeTab())) {
+    if (!this._showsCamera(e)) {
       holder.innerHTML = "";
       this._camImg = null;
       this._camFor = null;
@@ -869,7 +935,8 @@ class MoonrakerPrinterCard extends HTMLElement {
       const tf = `rotate(${rot}deg)${c.camera_mirror ? " scaleX(-1)" : ""}`;
       holder.innerHTML = `<div class="camwrap off ${rot % 180 ? "quarter" : ""}">
         <div class="cam" style="transform:${tf}"><img alt=""></div>
-        <div class="camoff"><ha-icon icon="mdi:video-off-outline"></ha-icon>${esc(tr(this._hass, "camOff"))}</div></div>`;
+        <div class="camoff"><ha-icon icon="mdi:video-off-outline"></ha-icon>${esc(tr(this._hass, "camOff"))}</div>
+        <div class="cov" hidden></div></div>`;
       const wrap = holder.querySelector(".camwrap");
       const img = holder.querySelector("img");
       img.addEventListener("load", () => {
@@ -967,40 +1034,50 @@ class MoonrakerPrinterCard extends HTMLElement {
     }
   }
 
+  _job(e) {
+    const val = (id) => num(this._hass.states[id]?.state);
+    return {
+      st: this._hass.states[e.state].state,
+      pct: Math.min(100, Math.max(0, val(e.progress) ?? 0)),
+      file: (this._hass.states[e.filename]?.state || "").replace(/\.gcode$/i, ""),
+      thumb: this._thumbFor(e),
+      cur: val(e.layer),
+      tot: val(e.totalLayer),
+      z: val(e.z),
+    };
+  }
+
   _renderJob(e) {
     const hass = this._hass;
-    const st = hass.states[e.state].state;
-    if (st !== "printing" && st !== "paused") return "";
-    const pct = num(hass.states[e.progress]?.state) ?? 0;
-    const file = (hass.states[e.filename]?.state || "").replace(/\.gcode$/i, "");
-    const thumb = this._thumbFor(e);
-    const cur = num(hass.states[e.layer]?.state);
-    const tot = num(hass.states[e.totalLayer]?.state);
-    const z = num(hass.states[e.z]?.state);
+    if (!this._busy()) return "";
+    const { st, pct, file, thumb, cur, tot, z } = this._job(e);
+    const over = this._overlaid(e);
     const layer = tot && tot > 0 && cur !== null
       ? [tr(hass, "layer"), `${cur} / ${tot}`]
       : [tr(hass, "height"), z !== null && z >= 0 ? `Z ${fmt(hass, z, 2)} mm` : "–"];
     const used = num(hass.states[e.filamentUsed]?.state);
     const speed = num(hass.states[e.printSpeed]?.state);
     const items = [
-      layer,
-      [tr(hass, "left"), fmtDuration(hoursOf(hass, e.timeLeft))],
-      [tr(hass, "eta"), fmtEta(hass, e.eta)],
+      ...(over ? [] : [
+        layer,
+        [tr(hass, "left"), fmtDuration(hoursOf(hass, e.timeLeft))],
+        [tr(hass, "eta"), fmtEta(hass, e.eta)],
+      ]),
       [tr(hass, "elapsed"), fmtDuration(hoursOf(hass, e.duration))],
       [tr(hass, "used"), used !== null ? `${fmt(hass, used, 2)} m` : "–"],
       [tr(hass, "speed"), speed !== null ? `${Math.round(speed)} mm/s` : "–"],
     ];
     const btn = (id, icon, label, cls = "") =>
       id ? `<button class="act ${cls}" data-press="${esc(id)}" ${cls === "danger" ? 'data-confirm="cancel"' : ""}><ha-icon icon="${icon}"></ha-icon>${esc(label)}</button>` : "";
-    return `<div class="section job">
-      <div class="jobtop">
+    return `<div class="section job ${over ? "over" : ""}">
+      ${over ? "" : `<div class="jobtop">
         ${thumb ? `<img class="thumb" src="${esc(thumb)}" alt="">` : `<div class="thumb ph"><ha-icon icon="mdi:printer-3d"></ha-icon></div>`}
         <div class="jobinfo">
           <div class="file" title="${esc(file)}">${esc(file)}</div>
-          <div class="bar"><div style="width:${Math.min(100, Math.max(0, pct))}%"></div></div>
+          <div class="bar"><div style="width:${pct}%"></div></div>
           <div class="pct">${fmt(hass, pct)} %</div>
         </div>
-      </div>
+      </div>`}
       <div class="grid">${items.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")}</div>
       <div class="actions">
         ${st === "printing" ? btn(e.pauseBtn, "mdi:pause", tr(hass, "pause")) : btn(e.resumeBtn, "mdi:play", tr(hass, "resume"))}
@@ -1236,6 +1313,7 @@ class MoonrakerPrinterCard extends HTMLElement {
     if (d.maintcfg) return this._askMaint(d.maintcfg);
     if (d.power) return this._togglePower();
     if (d.plug) return this._plugCall(d.plug);
+    if (d.sens) return hass.callService("select", "select_option", { entity_id: this._e.sensitivity, option: d.sens });
     if (d.spok) {
       hass.callService("moonraker_printer_card", "ignore_warning",
         { config_entry_id: hass.states[this._e.spaghetti].attributes.config_entry_id });
@@ -1294,6 +1372,26 @@ ha-card { overflow: hidden; }
 .thumb.ph { display: flex; align-items: center; justify-content: center; color: var(--secondary-text-color); --mdc-icon-size: 36px; }
 .camwrap.quarter .cam { aspect-ratio: 1; }
 .cam { transform-origin: center; }
+.cov { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; color: #fff; text-shadow: 0 1px 3px #000; }
+.cov[hidden] { display: none; }
+.covtop { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 10px 12px 20px; background: linear-gradient(rgba(0,0,0,.65), transparent); }
+.covhead { min-width: 0; }
+.covstate { font-weight: 600; color: #fff; }
+.covstate i, .covspool i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; background: var(--success-color, #4caf50); }
+.covstate.s-paused i { background: var(--warning-color, #ff9800); }
+.covspool i { box-shadow: 0 0 0 1px rgba(255,255,255,.7); }
+.covfile { font-size: .85em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.covthumb { flex: none; width: 56px; height: 56px; object-fit: contain; border-radius: 8px; background: rgba(0,0,0,.55); }
+.covdata { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin-top: auto; padding: 24px 12px 8px; font-size: .95em; background: linear-gradient(transparent, rgba(0,0,0,.8)); }
+.covdata b { font-size: 1.6em; line-height: 1.2; }
+.covdata small { font-size: .6em; font-weight: 400; }
+.covdata span { display: inline-flex; align-items: center; white-space: nowrap; }
+.covdata ha-icon { --mdc-icon-size: 18px; margin-right: 4px; }
+.covdata .covspool { margin-left: auto; }
+.covbar { height: 5px; background: rgba(255,255,255,.25); }
+.covbar div { height: 100%; background: var(--primary-color); transition: width .5s; }
+.job.over .grid { margin-top: 0; }
+.camwrap.off .camoff:has(+ .cov:not([hidden])) { min-height: 200px; }
 .section { padding: 12px 16px; border-top: 1px solid var(--divider-color); }
 .stitle { font-size: .8em; text-transform: uppercase; letter-spacing: .05em; color: var(--secondary-text-color); margin-bottom: 8px; }
 .jobtop { display: flex; gap: 12px; align-items: center; }
@@ -1335,6 +1433,10 @@ ha-card { overflow: hidden; }
 .pnote span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .pnote.alarm { color: var(--error-color, #f44336); font-weight: 600; }
 .watch { display: flex; align-items: center; gap: 8px; margin-top: -4px; padding: 0 16px 14px; font-size: 0.85em; color: var(--secondary-text-color); }
+.spnote { font-size: .85em; color: var(--secondary-text-color); margin: 6px 0 0 30px; }
+.spsens { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0 30px; }
+.spsens span { flex: 1; min-width: 100px; }
+.spsens .chip { padding: 7px 12px; }
 .watch ha-icon { --mdc-icon-size: 18px; flex: none; }
 .swrow { display: flex; align-items: center; gap: 10px; width: 100%; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; }
 .swrow span { flex: 1; }
@@ -1447,6 +1549,7 @@ class MoonrakerPrinterCardEditor extends HTMLElement {
           { name: "camera_mirror", selector: { boolean: {} } },
           { name: "show_camera", selector: { boolean: {} } },
           { name: "camera_live", selector: { boolean: {} } },
+          { name: "camera_overlay", selector: { boolean: {} } },
           { name: "camera_refresh", selector: { number: { min: 1, max: 60, step: 1, mode: "box", unit_of_measurement: "s" } } },
           { name: "show_temperatures", selector: { boolean: {} } },
           { name: "show_controls", selector: { boolean: {} } },
@@ -1476,6 +1579,7 @@ class MoonrakerPrinterCardEditor extends HTMLElement {
           camera_mirror: tr(this._hass, "edFlip"),
           show_camera: tr(this._hass, "edShowCam"),
           camera_live: tr(this._hass, "edLive"),
+          camera_overlay: tr(this._hass, "edOverlay"),
           camera_refresh: tr(this._hass, "edRefresh"),
           show_temperatures: tr(this._hass, "edShowTemps"),
           show_controls: tr(this._hass, "edShowControls"),
@@ -1493,7 +1597,7 @@ class MoonrakerPrinterCardEditor extends HTMLElement {
     this._form.hass = this._hass;
     this._form.schema = this._schema();
     this._form.data = {
-      camera_rotation: "0", camera_mirror: false, show_camera: true, camera_live: true,
+      camera_rotation: "0", camera_mirror: false, show_camera: true, camera_live: true, camera_overlay: true,
       show_temperatures: true, show_controls: true, show_stats: true, lock_while_printing: true, unlock_seconds: 60, layout: "tabs",
       ...this._config,
       ...(this._config.camera_rotation !== undefined ? { camera_rotation: String(this._config.camera_rotation) } : {}),

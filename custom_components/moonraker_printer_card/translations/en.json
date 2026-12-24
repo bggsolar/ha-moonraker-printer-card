@@ -112,7 +112,7 @@
           "sensitivity": "Sensitivity"
         },
         "data_description": {
-          "watch": "The message with a picture and a “Pause” button goes to the phones selected under “Camera and notifications”. Nothing is ever paused by itself.",
+          "watch": "The message with a picture and a “Pause” button goes to the phones selected under “Camera and notifications”. Nothing is ever paused by itself. You can also switch it in the card under “System”.",
           "camera": "The same camera as for the picture in the messages. It should show bed and nozzle at an angle from the front and have enough light in the dark.",
           "sensitivity": "High reports earlier, but is also wrong more often. The first 5 minutes of a print are not checked yet."
         }
@@ -161,6 +161,14 @@
         "state": {
           "built_in": "Built-in (50 × 15 mm)"
         }
+      },
+      "sensitivity": {
+        "name": "Sensitivity of the spaghetti detection",
+        "state": {
+          "low": "Low",
+          "normal": "Normal",
+          "high": "High"
+        }
       }
     },
     "sensor": {
@@ -174,6 +182,9 @@
       },
       "auto_off": {
         "name": "Switch off after a print"
+      },
+      "watch": {
+        "name": "Spaghetti detection"
       }
     },
     "binary_sensor": {
@@ -190,7 +201,8 @@
               "paused": "Print paused",
               "failing": "Cannot check",
               "waiting": "Starts after 5 minutes",
-              "watching": "Active"
+              "watching": "Active",
+              "off": "Off"
             }
           },
           "level": {
@@ -261,8 +273,8 @@
     "power_timeout": {
       "message": "{name} is not ready after {minutes} minutes."
     },
-    "no_watch": {
-      "message": "The spaghetti detection is not switched on for this printer."
+    "watch_no_camera": {
+      "message": "Please select a camera first: Configure → Spaghetti detection."
     }
   },
   "issues": {

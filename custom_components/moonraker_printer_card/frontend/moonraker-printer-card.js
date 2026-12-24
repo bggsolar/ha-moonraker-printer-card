@@ -1043,7 +1043,7 @@ class MoonrakerPrinterCard extends HTMLElement {
       thumb: this._thumbFor(e),
       cur: val(e.layer),
       tot: val(e.totalLayer),
-      z: val(e.z),
+      z: val(e.filamentUsed) === 0 ? null : val(e.z), // before the first line this is only where the head is parked
     };
   }
 

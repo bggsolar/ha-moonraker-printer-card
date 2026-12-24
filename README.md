@@ -37,7 +37,7 @@ Danke auch an die Projekte, auf denen diese Karte aufbaut: die
 - Systemwerte, Firmware-Neustart, Herunterfahren
 - Smart Plug (wahlweise): einschalten und warten, Druck bei ausgeschaltetem Drucker starten, nach dem Druck oder bei Leerlauf ausschalten
 - Spaghetti-Erkennung (wahlweise): prüft das Kamerabild während des Drucks lokal, ohne Cloud, und meldet Fehldrucke mit Bild und Pause-Knopf
-- Kamera live oder als Standbild, **drehbar (0/90/180/270°) und spiegelbar**, ohne card-mod
+- Kamera live oder als Standbild, **drehbar (0/90/180/270°) und spiegelbar**, ohne card-mod; während des Drucks liegen Fortschritt, Schicht, Restzeit, Fertigzeit und Spule im Bild
 - Laufender Druck: Vorschaubild, Fortschrittsbalken, Datei, Schicht *x / y*
   (oder Z-Höhe, wenn der Slicer keine Schichtinfo liefert), Restzeit, Fertig-um-Uhrzeit,
   Laufzeit, Filamentverbrauch, Geschwindigkeit
@@ -109,6 +109,7 @@ Fertige Beispiele zum Kopieren stehen in [docs/examples.md](docs/examples.md).
 | `camera_rotation` | `0` | `0`, `90`, `180` oder `270` |
 | `camera_mirror` | `false` | Bild horizontal spiegeln |
 | `camera_live` | `true` | Live-Video statt Standbilder. Liefert die Kamera keinen Stream, schaltet die Karte automatisch auf Standbilder um. |
+| `camera_overlay` | `true` | Während des Drucks liegen Status, Datei, Vorschaubild, Fortschritt, Schicht, Restzeit, Fertigzeit und Spule über dem Kamerabild. `false` zeigt sie darunter. |
 | `camera_refresh` | `2` | Standbild-Intervall in Sekunden |
 | `lock_while_printing` | `true` | Regler und Home während des Drucks sperren |
 | `unlock_seconds` | `60` | So lange bleiben die Regler nach der letzten Bedienung entsperrt |

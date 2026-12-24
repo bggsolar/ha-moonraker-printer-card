@@ -34,7 +34,7 @@ Thanks also to the projects this card builds on: the
 - System values, firmware restart, shutdown
 - Smart plug (optional): switch on and wait, start a print while the printer is off, switch off after a print or when idle
 - Spaghetti detection (optional): checks the camera picture during a print locally, without a cloud, and reports failed prints with a picture and a pause button
-- Live camera or snapshots, **can be rotated (0/90/180/270°) and mirrored** without card-mod
+- Live camera or snapshots, **can be rotated (0/90/180/270°) and mirrored** without card-mod; during a print, progress, layer, time left, finish time and spool lie on the picture
 - Running print: thumbnail, progress bar, file, layer *x / y*
   (or Z height if the slicer gives no layer information), time left, finish time,
   elapsed time, filament used, speed
@@ -107,6 +107,7 @@ Ready-made cards to copy are in [docs/examples.en.md](docs/examples.en.md).
 | `camera_rotation` | `0` | `0`, `90`, `180` or `270` |
 | `camera_mirror` | `false` | Mirror the picture horizontally |
 | `camera_live` | `true` | Live video instead of snapshots. If the camera has no stream, the card switches to snapshots by itself. |
+| `camera_overlay` | `true` | During a print, state, file, preview, progress, layer, time left, finish time and spool lie on the camera picture. `false` shows them below it. |
 | `camera_refresh` | `2` | Snapshot interval in seconds |
 | `lock_while_printing` | `true` | Lock the controls and home while printing |
 | `unlock_seconds` | `60` | How long the controls stay unlocked after the last use |

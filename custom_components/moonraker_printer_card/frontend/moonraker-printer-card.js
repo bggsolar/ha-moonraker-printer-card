@@ -1436,7 +1436,8 @@ ha-card { overflow: hidden; }
 .spnote { font-size: .85em; color: var(--secondary-text-color); margin: 6px 0 0 30px; }
 .spsens { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0 30px; }
 .spsens span { flex: 1; min-width: 100px; }
-.spsens .chip { padding: 7px 12px; }
+.spsens span { flex: 1 0 100%; }
+.spsens .chip { flex: 1; justify-content: center; padding: 7px 4px; }
 .watch ha-icon { --mdc-icon-size: 18px; flex: none; }
 .swrow { display: flex; align-items: center; gap: 10px; width: 100%; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; }
 .swrow span { flex: 1; }

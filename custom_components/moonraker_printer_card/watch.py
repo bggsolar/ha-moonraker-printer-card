@@ -30,7 +30,7 @@ from .const import (
     CONF_EVENTS,
     CONF_SENSITIVITY,
     CONF_WATCH,
-    CONF_WATCH_CRITICAL,
+    CONF_WATCH_SOUND,
     CONF_WATCH_PAUSE,
     DEFAULT_SENSITIVITY,
     DOMAIN,
@@ -298,6 +298,6 @@ class Watch:
         printer.push(
             EVENT_SPAGHETTI, text(self.hass, "spaghetti", name=printer.name),
             text(self.hass, "spaghetti_paused" if paused else "spaghetti_text"),
-            urgent=True, critical=self.option(CONF_WATCH_CRITICAL), image=True, tag="spaghetti",
+            urgent=True, critical=True, sound=self.option(CONF_WATCH_SOUND), image=True, tag="spaghetti",
             actions=[{"action": printer.action(action), "title": text(self.hass, title)} for action, title in buttons],
         )

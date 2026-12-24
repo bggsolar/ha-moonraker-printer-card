@@ -13,7 +13,7 @@
     },
     "switch": {
       "watch": { "default": "mdi:noodles" },
-      "watch_critical": { "default": "mdi:bell-alert-outline" },
+      "watch_sound": { "default": "mdi:volume-high" },
       "watch_pause": { "default": "mdi:pause-octagon-outline" },
       "power": { "default": "mdi:power" },
       "auto_off": { "default": "mdi:power-sleep" }

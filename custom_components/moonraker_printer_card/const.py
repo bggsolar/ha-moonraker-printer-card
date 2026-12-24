@@ -21,11 +21,11 @@ CONF_IDLE_OFF = "idle_off"
 CONF_SHUTDOWN = "shutdown"
 CONF_WATCH = "watch"
 CONF_SENSITIVITY = "sensitivity"
-CONF_WATCH_CRITICAL = "watch_critical"
+CONF_WATCH_SOUND = "watch_sound"
 CONF_WATCH_PAUSE = "watch_pause"
 
 # Changing these does not set up the printer again
-LIVE_OPTIONS = (CONF_WATCH, CONF_SENSITIVITY, CONF_WATCH_CRITICAL, CONF_WATCH_PAUSE, CONF_EVENTS)
+LIVE_OPTIONS = (CONF_WATCH, CONF_SENSITIVITY, CONF_WATCH_SOUND, CONF_WATCH_PAUSE, CONF_EVENTS)
 
 DEFAULT_OFF_TEMP = 50  # nozzle and bed, in degrees
 DEFAULT_OFF_DELAY = 5  # minutes

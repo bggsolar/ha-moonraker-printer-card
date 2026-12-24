@@ -40,7 +40,7 @@ const T = {
     isOff: "Der Drucker ist aus.", onWait: "Einschalten und warten", starting: "Wird eingeschaltet, wartet auf den Drucker …", thenPrint: "Danach startet:", noStart: "Druck nicht starten",
     stoppingPower: "Wird heruntergefahren und ausgeschaltet …", offWaiting: "Geht aus, sobald Düse und Bett unter {t} °C sind.", keepOn: "Anlassen", spaghetti: "Sieht nach Fehldruck aus. Bitte das Kamerabild ansehen.", spOk: "Alles in Ordnung",
     spTitle: "Spaghetti-Erkennung", spSwitch: "Drucke überwachen", spSens: "Empfindlichkeit", spLow: "Niedrig", spNormal: "Normal", spHigh: "Hoch",
-    spLevel: "Aktueller Verdacht", spIdle: "Beginnt mit dem nächsten Druck, nach 5 Minuten.", spPaused: "Der Druck ist pausiert.", spNote: "Hoch meldet früher, aber auch öfter falsch.", spCritical: "Kritische Nachricht, auch bei stummem iPhone", spPause: "Bei Verdacht automatisch pausieren",
+    spLevel: "Aktueller Verdacht", spIdle: "Beginnt mit dem nächsten Druck, nach 5 Minuten.", spPaused: "Der Druck ist pausiert.", spNote: "Hoch meldet früher, aber auch öfter falsch.", spSound: "Kritische Nachricht mit Ton", spPause: "Bei Verdacht automatisch pausieren",
     spWatch: "Spaghetti-Erkennung aktiv", spWait: "Spaghetti-Erkennung beginnt nach 5 Minuten", spOff: "Spaghetti-Erkennung für diesen Druck aus",
     spFail: "Spaghetti-Erkennung: Das Kamerabild lässt sich gerade nicht prüfen.", spApp: "Spaghetti-Erkennung: Die App „Print Watch“ fehlt oder wurde noch nie gestartet.", spCam: "Spaghetti-Erkennung: Es ist keine Kamera gewählt.", autoOff: "Nach dem Druck ausschalten",
     goOn: "Einschalten und drucken", goWait: "Warten und drucken", savedFiles: "Der Drucker ist aus. Das ist die zuletzt geladene Liste.",
@@ -95,7 +95,7 @@ const T = {
     isOff: "The printer is off.", onWait: "Switch on and wait", starting: "Switching on, waiting for the printer …", thenPrint: "Starts after that:", noStart: "Do not start the print",
     stoppingPower: "Shutting down and switching off …", offWaiting: "Goes off once nozzle and bed are below {t} °C.", keepOn: "Keep on", spaghetti: "This looks like a failed print. Please check the camera picture.", spOk: "Everything is fine",
     spTitle: "Spaghetti detection", spSwitch: "Watch prints", spSens: "Sensitivity", spLow: "Low", spNormal: "Normal", spHigh: "High",
-    spLevel: "Current suspicion", spIdle: "Starts with the next print, after 5 minutes.", spPaused: "The print is paused.", spNote: "High reports earlier, but is also wrong more often.", spCritical: "Critical message, even if the iPhone is muted", spPause: "Pause automatically on suspicion",
+    spLevel: "Current suspicion", spIdle: "Starts with the next print, after 5 minutes.", spPaused: "The print is paused.", spNote: "High reports earlier, but is also wrong more often.", spSound: "Critical message with sound", spPause: "Pause automatically on suspicion",
     spWatch: "Spaghetti detection active", spWait: "Spaghetti detection starts after 5 minutes", spOff: "Spaghetti detection is off for this print",
     spFail: "Spaghetti detection: the camera picture cannot be checked right now.", spApp: "Spaghetti detection: the app “Print Watch” is missing or was never started.", spCam: "Spaghetti detection: no camera is selected.", autoOff: "Switch off after a print",
     goOn: "Switch on and print", goWait: "Wait and print", savedFiles: "The printer is off. This is the list from last time.",
@@ -231,7 +231,7 @@ function resolveEntities(hass, prefix, config) {
     autoOff: ownSwitch("auto_off"),
     spaghetti,
     watch: ownSwitch("watch"),
-    watchCritical: ownSwitch("watch_critical"),
+    watchSound: ownSwitch("watch_sound"),
     watchPause: ownSwitch("watch_pause"),
     sensitivity: Object.keys(hass.states).find((id) => id.startsWith("select.") && hass.states[id].attributes.sensitivity_of === p) || null,
     power: plug || pick(config.power_entity),
@@ -504,7 +504,7 @@ class MoonrakerPrinterCard extends HTMLElement {
       ${on && e.sensitivity ? `<div class="spsens"><span>${esc(tr(hass, "spSens"))}</span>${["low", "normal", "high"].map((x) =>
         `<button class="chip ${x === level ? "sel" : ""}" aria-pressed="${x === level}" data-sens="${x}">${esc(tr(hass, `sp${x[0].toUpperCase()}${x.slice(1)}`))}</button>`).join("")}</div>
       <div class="spnote">${esc(tr(hass, "spNote"))}</div>` : ""}
-      ${on ? `<div class="spmore">${row(e.watchCritical, "mdi:bell-alert-outline", "spCritical")}${row(e.watchPause, "mdi:pause-octagon-outline", "spPause")}</div>` : ""}</div>`;
+      ${on ? `<div class="spmore">${row(e.watchSound, "mdi:volume-high", "spSound")}${row(e.watchPause, "mdi:pause-octagon-outline", "spPause")}</div>` : ""}</div>`;
   }
 
   _renderAutoOff(e) {

@@ -284,8 +284,9 @@ is running. This is how it works:
 
 - The first 5 minutes of a print are not checked, purge line and heating up would disturb it.
 - It only reports when several pictures in a row are suspicious, after about 40 seconds at the earliest.
-- *Critical message* (off by default) makes a sound even if the iPhone is muted. The Home Assistant app must be allowed to send
-  critical alerts in the iOS settings.
+- The message is critical and also arrives in Do Not Disturb. With the switch *Critical message with sound* (off by default) it
+  makes a sound even if the iPhone is muted, without it the message is silent on the iPhone. The Home Assistant app must be
+  allowed to send critical alerts in the iOS settings.
 - *Pause automatically on suspicion* (off by default) pauses the print once at the first suspicion. If you resume it, the same
   print is not paused again. Switch it on only after several prints without a false alarm: a pause can leave a mark on the
   part, and Klipper may switch the heaters off after a long pause.

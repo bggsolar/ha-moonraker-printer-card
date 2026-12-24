@@ -953,7 +953,7 @@ class Printer:
 
     @callback
     def _push(
-        self, event: str, title: str, message: str, *, urgent: bool = False, critical: bool = False,
+        self, event: str, title: str, message: str, *, urgent: bool = False, critical: bool = False, sound: bool = True,
         actions: list[dict[str, str]] | None = None, image: bool = False, tag: str = "print",
     ) -> None:
         if event not in self._events:
@@ -963,9 +963,12 @@ class Printer:
             "actions": actions or [],
             "push": {"interruption-level": "time-sensitive" if urgent else "active"},
         }
-        if critical:  # sounds on a muted iPhone; on Android as loud as the alarm clock
-            data["push"] = {"interruption-level": "critical", "sound": {"name": "default", "critical": 1, "volume": 1.0}}
-            data |= {"ttl": 0, "priority": "high", "channel": "alarm_stream"}
+        if critical:  # comes through every focus; its sound ignores the mute switch, so it is either loud or none
+            loud = {"name": "default", "critical": 1, "volume": 1.0}
+            data["push"] = {"interruption-level": "critical", "sound": loud if sound else "none"}
+            data |= {"ttl": 0, "priority": "high"}
+            if sound:
+                data["channel"] = "alarm_stream"  # Android: like the alarm clock
         if image and (camera := self.entry.options.get(CONF_CAMERA)):
             data["image"] = f"/api/camera_proxy/{camera}"
         self._send({"title": title, "message": message, "data": data})

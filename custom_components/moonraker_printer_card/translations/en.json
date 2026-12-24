@@ -110,14 +110,14 @@
           "watch": "Switch on spaghetti detection",
           "camera": "Camera to check",
           "sensitivity": "Sensitivity",
-          "watch_critical": "Critical message on suspicion",
+          "watch_sound": "Critical message with sound",
           "watch_pause": "Pause automatically on suspicion"
         },
         "data_description": {
           "watch": "The message with a picture and a “Pause” button goes to the phones selected under “Camera and notifications”. The print is only paused by itself if you switch that on below. You can also switch it in the card under “System”.",
           "camera": "The same camera as for the picture in the messages. It should show bed and nozzle at an angle from the front and have enough light in the dark.",
           "sensitivity": "High reports earlier, but is also wrong more often. The first 5 minutes of a print are not checked yet.",
-          "watch_critical": "Makes a sound even if the iPhone is muted or in Do Not Disturb. On the iPhone, the Home Assistant app must be allowed to send critical alerts.",
+          "watch_sound": "The message is always critical and appears at the top of the lock screen even in Do Not Disturb. Switched on, it makes a sound even if the iPhone is muted; switched off, it is silent on the iPhone. The Home Assistant app must be allowed to send critical alerts.",
           "watch_pause": "The print is paused once at the first suspicion, after that you decide. Switch it on only after several prints without a false alarm: a pause can leave a mark on the part."
         }
       }
@@ -201,8 +201,8 @@
       "watch": {
         "name": "Spaghetti detection"
       },
-      "watch_critical": {
-        "name": "Spaghetti detection: critical message"
+      "watch_sound": {
+        "name": "Spaghetti detection: message with sound"
       },
       "watch_pause": {
         "name": "Spaghetti detection: pause automatically"

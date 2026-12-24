@@ -284,8 +284,9 @@ Erkennung läuft. So arbeitet sie:
 
 - Die ersten 5 Minuten eines Drucks werden nicht geprüft, dort stören Reinigungslinie und Aufheizen.
 - Gemeldet wird erst, wenn mehrere Bilder nacheinander verdächtig sind, frühestens nach etwa 40 Sekunden.
-- *Kritische Nachricht* (ab Werk aus) kommt mit Ton, auch wenn das iPhone stumm ist. Die Home-Assistant-App muss dafür in den
-  iOS-Einstellungen kritische Hinweise senden dürfen.
+- Die Nachricht ist kritisch und kommt auch bei „Nicht stören“ an. Mit dem Schalter *Kritische Nachricht mit Ton* (ab Werk aus)
+  hat sie auch bei stummem iPhone einen Ton, ohne ihn kommt sie auf dem iPhone lautlos. Die Home-Assistant-App muss dafür in
+  den iOS-Einstellungen kritische Hinweise senden dürfen.
 - *Bei Verdacht automatisch pausieren* (ab Werk aus) hält den Druck beim ersten Verdacht einmal an. Setzt du ihn fort, wird
   derselbe Druck nicht noch einmal pausiert. Schalte es erst ein, wenn einige Drucke ohne Fehlalarm gelaufen sind: Eine Pause
   kann eine Stelle am Teil hinterlassen, und nach langer Pause kann Klipper die Heizungen abschalten.

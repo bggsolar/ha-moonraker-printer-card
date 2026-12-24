@@ -11,7 +11,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import PrinterEntry
-from .const import CONF_WATCH_CRITICAL, CONF_WATCH_PAUSE
+from .const import CONF_WATCH_SOUND, CONF_WATCH_PAUSE
 from .entity import PrinterEntity
 from .power import Power
 from .printer import Printer
@@ -24,7 +24,7 @@ async def async_setup_entry(
     printer = entry.runtime_data
     async_add_entities([
         WatchSwitch(printer, "watch"),
-        *(WatchOptionSwitch(printer, key) for key in (CONF_WATCH_CRITICAL, CONF_WATCH_PAUSE)),
+        *(WatchOptionSwitch(printer, key) for key in (CONF_WATCH_SOUND, CONF_WATCH_PAUSE)),
     ])
     if printer.power:
         async_add_entities([PowerSwitch(printer, printer.power), AutoOffSwitch(printer, printer.power)])

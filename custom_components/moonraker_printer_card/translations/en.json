@@ -109,12 +109,16 @@
         "data": {
           "watch": "Switch on spaghetti detection",
           "camera": "Camera to check",
-          "sensitivity": "Sensitivity"
+          "sensitivity": "Sensitivity",
+          "watch_critical": "Critical message on suspicion",
+          "watch_pause": "Pause automatically on suspicion"
         },
         "data_description": {
-          "watch": "The message with a picture and a “Pause” button goes to the phones selected under “Camera and notifications”. Nothing is ever paused by itself. You can also switch it in the card under “System”.",
+          "watch": "The message with a picture and a “Pause” button goes to the phones selected under “Camera and notifications”. The print is only paused by itself if you switch that on below. You can also switch it in the card under “System”.",
           "camera": "The same camera as for the picture in the messages. It should show bed and nozzle at an angle from the front and have enough light in the dark.",
-          "sensitivity": "High reports earlier, but is also wrong more often. The first 5 minutes of a print are not checked yet."
+          "sensitivity": "High reports earlier, but is also wrong more often. The first 5 minutes of a print are not checked yet.",
+          "watch_critical": "Makes a sound even if the iPhone is muted or in Do Not Disturb. On the iPhone, the Home Assistant app must be allowed to send critical alerts.",
+          "watch_pause": "The print is paused once at the first suspicion, after that you decide. Switch it on only after several prints without a false alarm: a pause can leave a mark on the part."
         }
       }
     },
@@ -174,6 +178,17 @@
     "sensor": {
       "maintenance": {
         "name": "Maintenance"
+      },
+      "layer": {
+        "name": "Layer from the print file",
+        "state_attributes": {
+          "total": {
+            "name": "Total layers"
+          },
+          "height": {
+            "name": "Height"
+          }
+        }
       }
     },
     "switch": {
@@ -185,6 +200,12 @@
       },
       "watch": {
         "name": "Spaghetti detection"
+      },
+      "watch_critical": {
+        "name": "Spaghetti detection: critical message"
+      },
+      "watch_pause": {
+        "name": "Spaghetti detection: pause automatically"
       }
     },
     "binary_sensor": {
@@ -209,6 +230,11 @@
             "name": "Suspicion in percent"
           }
         }
+      }
+    },
+    "image": {
+      "preview": {
+        "name": "Print preview"
       }
     }
   },

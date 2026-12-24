@@ -225,20 +225,3 @@ actions:
     data:
       value: 60
 ```
-
-## Bei Verdacht auf Fehldruck pausieren
-
-Die Integration pausiert nie von selbst. Wenn die [Spaghetti-Erkennung](../README.md#spaghetti-erkennung) bei deiner Kamera über
-viele Drucke zuverlässig war, kann eine Automation das übernehmen. Ein Fehlalarm unterbricht dann den Druck.
-
-```yaml
-alias: Bei Fehldruck pausieren
-triggers:
-  - trigger: state
-    entity_id: binary_sensor.mein_drucker_verdacht_auf_fehldruck
-    to: "on"
-actions:
-  - action: button.press
-    target:
-      entity_id: button.mein_drucker_pause_print
-```

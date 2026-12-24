@@ -109,12 +109,16 @@
         "data": {
           "watch": "Spaghetti-Erkennung einschalten",
           "camera": "Kamera, die geprüft wird",
-          "sensitivity": "Empfindlichkeit"
+          "sensitivity": "Empfindlichkeit",
+          "watch_critical": "Bei Verdacht kritische Nachricht",
+          "watch_pause": "Bei Verdacht automatisch pausieren"
         },
         "data_description": {
-          "watch": "Die Nachricht mit Bild und dem Knopf „Pausieren“ geht an die Handys, die unter „Kamera und Push-Nachrichten“ gewählt sind. Von selbst wird nie pausiert. Lässt sich auch in der Karte unter „System“ ein- und ausschalten.",
+          "watch": "Die Nachricht mit Bild und dem Knopf „Pausieren“ geht an die Handys, die unter „Kamera und Push-Nachrichten“ gewählt sind. Pausiert wird nur dann von selbst, wenn du es unten einschaltest. Lässt sich auch in der Karte unter „System“ ein- und ausschalten.",
           "camera": "Dieselbe Kamera wie für das Bild in den Nachrichten. Sie sollte Druckbett und Düse von schräg vorn zeigen und auch bei Dunkelheit genug Licht haben.",
-          "sensitivity": "Hoch meldet früher, aber auch öfter falsch. In den ersten 5 Minuten eines Drucks wird noch nicht geprüft."
+          "sensitivity": "Hoch meldet früher, aber auch öfter falsch. In den ersten 5 Minuten eines Drucks wird noch nicht geprüft.",
+          "watch_critical": "Kommt mit Ton, auch wenn das iPhone stumm ist oder „Nicht stören“ an ist. Auf dem iPhone muss die Home-Assistant-App dafür kritische Hinweise senden dürfen.",
+          "watch_pause": "Der Druck wird beim ersten Verdacht einmal pausiert, danach entscheidest du. Erst einschalten, wenn einige Drucke ohne Fehlalarm gelaufen sind: Eine Pause kann eine Stelle am Teil hinterlassen."
         }
       }
     },
@@ -174,6 +178,17 @@
     "sensor": {
       "maintenance": {
         "name": "Wartung"
+      },
+      "layer": {
+        "name": "Schicht aus der Druckdatei",
+        "state_attributes": {
+          "total": {
+            "name": "Schichten insgesamt"
+          },
+          "height": {
+            "name": "Höhe"
+          }
+        }
       }
     },
     "switch": {
@@ -185,6 +200,12 @@
       },
       "watch": {
         "name": "Spaghetti-Erkennung"
+      },
+      "watch_critical": {
+        "name": "Spaghetti-Erkennung: kritische Nachricht"
+      },
+      "watch_pause": {
+        "name": "Spaghetti-Erkennung: automatisch pausieren"
       }
     },
     "binary_sensor": {
@@ -209,6 +230,11 @@
             "name": "Verdacht in Prozent"
           }
         }
+      }
+    },
+    "image": {
+      "preview": {
+        "name": "Vorschau des Drucks"
       }
     }
   },

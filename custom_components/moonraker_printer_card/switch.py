@@ -11,6 +11,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import PrinterEntry
+from .const import CONF_WATCH_CRITICAL, CONF_WATCH_PAUSE
 from .entity import PrinterEntity
 from .power import Power
 from .printer import Printer
@@ -21,7 +22,10 @@ async def async_setup_entry(
 ) -> None:
     """Add the switches; those of the plug are removed if it was taken out of the options."""
     printer = entry.runtime_data
-    async_add_entities([WatchSwitch(printer, "watch")])
+    async_add_entities([
+        WatchSwitch(printer, "watch"),
+        *(WatchOptionSwitch(printer, key) for key in (CONF_WATCH_CRITICAL, CONF_WATCH_PAUSE)),
+    ])
     if printer.power:
         async_add_entities([PowerSwitch(printer, printer.power), AutoOffSwitch(printer, printer.power)])
         return
@@ -53,6 +57,35 @@ class WatchSwitch(PrinterEntity, SwitchEntity):
     async def async_turn_off(self, **kwargs: Any) -> None:
         """No checks any more."""
         self.printer.watch.set_enabled(False)
+
+
+class WatchOptionSwitch(PrinterEntity, SwitchEntity):
+    """What happens when a print looks failed."""
+
+    _attr_entity_category = EntityCategory.CONFIG
+
+    def __init__(self, printer: Printer, key: str) -> None:
+        """Attach to the printer."""
+        super().__init__(printer, key)
+        self._key = key
+
+    @property
+    def is_on(self) -> bool:
+        """Chosen by the user."""
+        return self.printer.watch.option(self._key)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """For the card."""
+        return {"printer_prefix": self.printer.prefix, "printer_switch": self._key}
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Also in the middle of a print."""
+        self.printer.watch.set_option(self._key, True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Only an ordinary message."""
+        self.printer.watch.set_option(self._key, False)
 
 
 class PowerSwitch(PrinterEntity, SwitchEntity):

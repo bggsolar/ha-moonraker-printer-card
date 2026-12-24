@@ -263,7 +263,8 @@ There is an example in [docs/examples.en.md](docs/examples.en.md#switching-the-p
 ### Spaghetti detection
 
 During a print the integration checks the camera picture every 10 seconds. If the print looks failed, the card shows a warning
-and you get a notification with a picture and the buttons *Pause* and *Everything is fine*. **It never pauses by itself.**
+and you get a notification with a picture and the buttons *Pause* and *Everything is fine*. **It only pauses by itself if you
+switch that on.**
 The pictures stay on your Home Assistant.
 
 <img src="docs/spaghetti.en.png" width="640" alt="Card with a suspected failure and card with active detection">
@@ -283,13 +284,17 @@ is running. This is how it works:
 
 - The first 5 minutes of a print are not checked, purge line and heating up would disturb it.
 - It only reports when several pictures in a row are suspicious, after about 40 seconds at the earliest.
+- *Critical message* (off by default) makes a sound even if the iPhone is muted. The Home Assistant app must be allowed to send
+  critical alerts in the iOS settings.
+- *Pause automatically on suspicion* (off by default) pauses the print once at the first suspicion. If you resume it, the same
+  print is not paused again. Switch it on only after several prints without a false alarm: a pause can leave a mark on the
+  part, and Klipper may switch the heaters off after a long pause.
 - *Everything is fine* switches the detection off for the current print; it is back for the next one.
 - How many failures it finds depends on camera and light. It often misses parts that came loose without stray filament,
   clogged nozzles and layer shifts. **It replaces neither supervision nor a smoke detector.** It does not check whether the bed is clear.
 
 For automations there is the sensor *Print looks failed* of the printer and the action
-`moonraker_printer_card.ignore_warning`. An example that does pause by itself is in
-[docs/examples.en.md](docs/examples.en.md#pause-when-the-print-looks-failed).
+`moonraker_printer_card.ignore_warning`.
 
 ### Notifications
 
@@ -300,13 +305,16 @@ more than 10 % it adds a hint.
 
 ### Layers with OrcaSlicer
 
-Many Klipper firmwares only know the layer if the slicer reports it.
-In OrcaSlicer under *Printer settings → Machine G-code*:
+Many Klipper firmwares only know the layer if the slicer reports it. If it is missing, the integration works it out: at the
+start of a print it reads the layer height and the number of layers from the print file, and every 10 seconds it asks for the
+height of the nozzle. It also takes the preview from the file. Both are available as the entities *Layer from the print file*
+and *Print preview*. There is nothing to set up.
+
+With variable layer heights, and with objects printed one after the other, the card only shows the height. OrcaSlicer can
+help here under *Printer settings → Machine G-code*:
 
 - End of the start G-code: `SET_PRINT_STATS_INFO TOTAL_LAYER=[total_layer_count]`
 - Layer change G-code: `SET_PRINT_STATS_INFO CURRENT_LAYER={layer_num + 1}`
-
-Without these the card shows the current Z height.
 
 ## Releases
 

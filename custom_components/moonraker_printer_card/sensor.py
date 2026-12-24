@@ -1,4 +1,4 @@
-"""Maintenance sensor: number of due items."""
+"""Number of due maintenance items and the layer that is being printed."""
 
 from __future__ import annotations
 
@@ -15,8 +15,8 @@ from .entity import PrinterEntity
 async def async_setup_entry(
     hass: HomeAssistant, entry: PrinterEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
-    """Add the maintenance sensor."""
-    async_add_entities([MaintenanceSensor(entry.runtime_data, "maintenance")])
+    """Add the sensors."""
+    async_add_entities([MaintenanceSensor(entry.runtime_data, "maintenance"), LayerSensor(entry.runtime_data, "layer")])
 
 
 class MaintenanceSensor(PrinterEntity, SensorEntity):
@@ -35,3 +35,18 @@ class MaintenanceSensor(PrinterEntity, SensorEntity):
             "printer_prefix": self.printer.prefix,
             "config_entry_id": self.printer.entry.entry_id,
         }
+
+
+class LayerSensor(PrinterEntity, SensorEntity):
+    """Layer worked out from the print file and the height of the nozzle."""
+
+    @property
+    def native_value(self) -> int | None:
+        """Layer, unknown without a print."""
+        return self.printer.job.layer
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """The rest for the card."""
+        job = self.printer.job
+        return {"total": job.total, "height": job.height, "layer_of": self.printer.prefix}

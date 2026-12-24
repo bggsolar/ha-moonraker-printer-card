@@ -6,9 +6,15 @@
       "spool": { "default": "mdi:printer-3d-nozzle" },
       "label_layout": { "default": "mdi:label-outline" }
     },
-    "sensor": { "maintenance": { "default": "mdi:wrench-clock" } },
+    "image": { "preview": { "default": "mdi:image-outline" } },
+    "sensor": {
+      "layer": { "default": "mdi:layers-triple-outline" },
+      "maintenance": { "default": "mdi:wrench-clock" }
+    },
     "switch": {
       "watch": { "default": "mdi:noodles" },
+      "watch_critical": { "default": "mdi:bell-alert-outline" },
+      "watch_pause": { "default": "mdi:pause-octagon-outline" },
       "power": { "default": "mdi:power" },
       "auto_off": { "default": "mdi:power-sleep" }
     }

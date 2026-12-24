@@ -15,8 +15,8 @@ You will get an answer within a few days.
 - The card is a single JavaScript file without dependencies and loads nothing from external hosts.
 - The card only talks to Home Assistant, through the frontend's own connection.
 - The integration works through the Home Assistant integrations of the printer, Spoolman and the label printer. It makes
-  four direct, local connections itself: it reads the end of a print file from Moonraker if Moonraker does not know the
-  slicer, it reads label designs and spool data from Spoolman if a design from there is selected, it sends camera pictures
+  four kinds of direct, local connections itself: it reads the beginning and the end of a print file and, during a print, the
+  height of the nozzle from Moonraker, it reads label designs and spool data from Spoolman if a design from there is selected, it sends camera pictures
   to the app *Print Watch* if the spaghetti detection is switched on (only to the host name that follows from the slug the
   Supervisor reports), and it tells the local
   Bluetooth service (BlueZ, over D-Bus) to use Low Energy for the label printer while a label is printed.

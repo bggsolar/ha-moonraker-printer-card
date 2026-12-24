@@ -2,7 +2,7 @@
 
 One suspicious picture means little: a purge line, a reflection or a busy background can be the reason.
 So the score is averaged over about two minutes, and several pictures must be suspicious themselves.
-The printer is never paused without being asked to.
+The print is paused only if that is switched on, and only once per print, so a false alarm can be overruled.
 """
 
 from __future__ import annotations
@@ -30,6 +30,8 @@ from .const import (
     CONF_EVENTS,
     CONF_SENSITIVITY,
     CONF_WATCH,
+    CONF_WATCH_CRITICAL,
+    CONF_WATCH_PAUSE,
     DEFAULT_SENSITIVITY,
     DOMAIN,
     EVENT_SPAGHETTI,
@@ -95,6 +97,7 @@ class Watch:
         self._suspicious: deque[bool] = deque(maxlen=SPAN)
         self._since = time.monotonic()
         self._pushed: float | None = None
+        self._paused = False  # already paused this print once
         self._failures = 0
         self._next = 0.0
         self._running = False
@@ -138,6 +141,16 @@ class Watch:
         if value and not self.enabled and CONF_EVENTS in options:
             options[CONF_EVENTS] = with_event(options[CONF_EVENTS], EVENT_SPAGHETTI)
         self.hass.config_entries.async_update_entry(self.printer.entry, options=options)
+
+    def option(self, key: str) -> bool:
+        """Additional switch, off unless chosen."""
+        return self.printer.entry.options.get(key, False)
+
+    @callback
+    def set_option(self, key: str, value: bool) -> None:
+        """Change an additional switch, also during a print."""
+        self.hass.config_entries.async_update_entry(
+            self.printer.entry, options={**self.printer.entry.options, key: value})
 
     @callback
     def set_sensitivity(self, value: str) -> None:
@@ -200,7 +213,7 @@ class Watch:
                 self._reset()
             elif old.state not in ("unavailable", "unknown"):
                 self._reset()
-                self.ignored, self._pushed, self._failures = False, None, 0
+                self.ignored, self._pushed, self._failures, self._paused = False, None, 0, False
                 self._since, self._next = time.monotonic(), 0.0
         elif new.state not in (*ACTIVE, "unavailable", "unknown"):
             self._reset()
@@ -270,18 +283,21 @@ class Watch:
         elif self._average >= self.limit and sum(self._suspicious) >= MIN_SUSPICIOUS:
             self.alarm = True
             now = time.monotonic()
-            if self._pushed is None or now - self._pushed >= REPEAT:
+            pause = self.option(CONF_WATCH_PAUSE) and not self._paused
+            if pause:
+                self._paused = True
+                self.printer.pause()
+            if pause or self._pushed is None or now - self._pushed >= REPEAT:
                 self._pushed = now
-                self._push()
+                self._push(pause)
 
     @callback
-    def _push(self) -> None:
+    def _push(self, paused: bool) -> None:
         printer = self.printer
+        buttons = (("RESUME", "resume"), ("CANCEL", "cancel")) if paused else (("PAUSE", "pause"), ("IGNORE", "ignore"))
         printer.push(
             EVENT_SPAGHETTI, text(self.hass, "spaghetti", name=printer.name),
-            text(self.hass, "spaghetti_text"), urgent=True, image=True, tag="spaghetti",
-            actions=[
-                {"action": printer.action("PAUSE"), "title": text(self.hass, "pause")},
-                {"action": printer.action("IGNORE"), "title": text(self.hass, "ignore")},
-            ],
+            text(self.hass, "spaghetti_paused" if paused else "spaghetti_text"),
+            urgent=True, critical=self.option(CONF_WATCH_CRITICAL), image=True, tag="spaghetti",
+            actions=[{"action": printer.action(action), "title": text(self.hass, title)} for action, title in buttons],
         )

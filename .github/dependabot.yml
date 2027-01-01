@@ -12,3 +12,10 @@ updates:
     directory: /print_watch
     schedule:
       interval: monthly
+    # A new Python has to wait until ONNX Runtime has packages for it, raise it by hand.
+    # Security updates of the current Python still come, as a new digest.
+    ignore:
+      - dependency-name: python
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
